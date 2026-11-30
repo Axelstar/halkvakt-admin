@@ -203,7 +203,9 @@
         <div class="of-lager" id="of-lagerstapel"></div><table id="of-lager"></table>
         <p class="forklaring">A1 är Trafikverkets väglag och K kandidatens betavarning. <i>Bara K</i> är där kandidaten varnade och väglaget inte.</p></div>
       <div class="ruta"><h2>Småvägsrösten</h2><table id="of-smavag"></table>
-        <p class="forklaring" id="of-smavag-text"></p></div>
+        <p class="forklaring" id="of-smavag-text"></p>
+        <table id="of-smavag-falt"></table><table id="of-smavag-grund"></table>
+        <p class="forklaring" id="of-smavag-falt-text"></p></div>
       <p class="forklaring">Utåt får bara <i>rätt varning</i> anföras, med säsongens andel bredvid och aldrig som att en förare varnades eller att en olycka undveks (TROSKLAR-OLYCKSFACIT §9.6).</p>
     </section>
   </div>
@@ -236,7 +238,9 @@
     oklara: [{ skal: "Ingen station inom 15 km", olyckor: 16, varnade: 6 }, { skal: "Ytan mellan 0 och +3 °C", olyckor: 120, varnade: 5 },
       { skal: "Kall yta, men texten säger inte hur olyckan gick till", olyckor: 30, varnade: 17 }, { skal: "Kall yta, men ingen fukt eller rimfrost vid stationen", olyckor: 24, varnade: 13 }],
     smavag: { fran: "2026-11-25", dygn: [{ dag: "2026-11-25", varningar: 4, olyckor: 1, halkkopplade: 0, varnade: 0 },
-      { dag: "2026-11-26", varningar: 37, olyckor: 3, halkkopplade: 2, varnade: 1 }], summa: { varningar: 41, olyckor: 4, halkkopplade: 2, varnade: 1 } } };
+      { dag: "2026-11-26", varningar: 37, olyckor: 3, halkkopplade: 2, varnade: 1 }], summa: { varningar: 41, olyckor: 4, halkkopplade: 2, varnade: 1 },
+      fyrfalt: { halk: { varnad: 1, tyst: 1 }, ovriga: { varnad: 0, tyst: 2 } },
+      grund: { km: 15, fran: "2026-11-26T05:00:00.000Z", halk: { olyckor: 1, varnade: 1, vantat: 0.4 }, ovriga: { olyckor: 2, varnade: 0, vantat: 0.3 } } } };
 
   var ofHamtad = false;
   function ofEsc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -327,7 +331,37 @@
       $("of-smavag-text").innerHTML = "<i>Varningar</i> är hur många gånger telefonerna sa småvägsvarningen (appens räknare). <i>Olyckor</i> är olyckorna " +
         "inom 0,5 km från en småvägspunkt sedan påslaget 25/11 21.24, <i>Halk</i> de av dem med tydlig eller trolig koppling till halka, och <i>Varnade</i> de där småvägsrösten varnade när olyckan började. " +
         "Olyckorna räknas när de är minst sex timmar gamla och klassade.";
+      ofSmavagFalt(sv);
     } catch (e) { $("of-smavag").innerHTML = '<tr><td class="tom">Rutan kunde inte ritas: ' + ofEsc(String(e)) + "</td></tr>"; }
+  }
+
+  // Fyrfälten och grundnivån (Halkvakt DECISIONS #1004, Bengt 30/11). Ett äldre svar utan dem ritar ingenting här.
+  function ofSmavagFalt(sv) {
+    if (!sv.fyrfalt) return;
+    var pro = function (a, n) { return n > 0 ? " <span class=\"meta\">" + Math.round(100 * a / n) + " %</span>" : ""; };
+    var falt = function (namn, f) { return '<tr><td class="namn">' + namn + '</td><td class="n">' + f.varnad + '</td><td class="n">' + f.tyst +
+      '</td><td class="n">' + (f.varnad + f.tyst) + pro(f.varnad, f.varnad + f.tyst) + "</td></tr>"; };
+    $("of-smavag-falt").innerHTML = '<tr><td class="meta">Olyckorna sedan påslaget</td><td class="n meta">Varnad</td><td class="n meta">Tyst</td>' +
+      '<td class="n meta">Alla</td></tr>' + falt("Halkkopplade", sv.fyrfalt.halk) + falt("Övriga", sv.fyrfalt.ovriga);
+    var g = sv.grund, text = "<i>Varnad</i> är olyckorna där småvägsrösten talade när olyckan började, och procenten är andelen av raden. " +
+      "Halkkopplade är tydlig eller trolig koppling till halka, övriga är oklara och de utan.";
+    if (g && g.halk.olyckor + g.ovriga.olyckor > 0) {
+      var dag = new Date(g.fran), fran = dag.getDate() + "/" + (dag.getMonth() + 1);
+      var tal = function (x) { return String(x).replace(".", ","); };
+      var grund = function (namn, x) { return '<tr><td class="namn">' + namn + '</td><td class="n">' + x.olyckor + '</td><td class="n">' + x.varnade +
+        '</td><td class="n">' + tal(x.vantat) + '</td><td class="n">' + (x.vantat > 0 ? tal(Math.round(10 * x.varnade / x.vantat) / 10) : "–") + "</td></tr>"; };
+      $("of-smavag-grund").innerHTML = '<tr><td class="meta">Med grundnivå, sedan ' + fran + '</td><td class="n meta">Olyckor</td>' +
+        '<td class="n meta">Varnade</td><td class="n meta">Väntat av slumpen</td><td class="n meta">Gånger slumpen</td></tr>' +
+        grund("Halkkopplade", g.halk) + grund("Övriga", g.ovriga);
+      text += " <i>Väntat av slumpen</i> är summan, över olyckorna, av andelen småvägspunkter inom " + tal(g.km) + " km där rösten talade när " +
+        "olyckan började: så många varnade olyckor hade rösten fått om den talat lika ofta men på måfå i trakten. <i>Gånger slumpen</i> " +
+        "är varnade delat med väntat; nära 1 betyder att rösten inte pekar ut platsen. Grundnivån sparas från " + fran +
+        " och finns inte för olyckorna före. Talen gäller rösten i drift.";
+    } else {
+      $("of-smavag-grund").innerHTML = "";
+      text += " Grundnivån, andelen talande småvägspunkter kring varje olycka, sparas från driftsättningen och visas när den första olyckan har den.";
+    }
+    $("of-smavag-falt-text").innerHTML = text;
   }
 
   function laddaOlycksfacit() {
