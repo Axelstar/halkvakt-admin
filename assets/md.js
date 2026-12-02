@@ -9,12 +9,16 @@ var HVmd = (function () {
     s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
     return s.replace(/\u0000(\d+)\u0000/g, function (_, i) { return "<code>" + kod[+i] + "</code>"; });
   }
+  // A picture is a line of its own: ![text](data:image/jpeg;base64,…). Only pictures carried in the text itself, never an
+  // address, so a document cannot make the page fetch anything (Förslag utbyggnad, Halkvakt DECISIONS #1029).
+  var BILD = /^!\[([^\]]*)\]\((data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*)\)\s*$/;
   function celler(l) { return l.trim().replace(/^\||\|$/g, "").split("|").map(function (c) { return c.trim(); }); }
   function md(src) {
     var L = src.replace(/\r/g, "").split("\n"), ut = [], i = 0, m;
     while (i < L.length) {
       var l = L[i];
       if (/^```/.test(l)) { var k = []; i++; while (i < L.length && !/^```/.test(L[i])) k.push(L[i++]); i++; ut.push("<pre><code>" + esc(k.join("\n")) + "</code></pre>"); continue; }
+      if ((m = BILD.exec(l))) { ut.push('<figure><img src="' + m[2] + '" alt="' + esc(m[1]) + '"><figcaption>' + rad(m[1]) + "</figcaption></figure>"); i++; continue; }
       if ((m = /^(#{1,4})\s+(.*)$/.exec(l))) { var n = m[1].length <= 2 ? 2 : 3; ut.push("<h" + n + ">" + rad(m[2]) + "</h" + n + ">"); i++; continue; }
       if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < L.length && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1])) {
         var h = celler(l), t = '<div class="tabell"><table><tr>' + h.map(function (c) { return "<th>" + rad(c) + "</th>"; }).join("") + "</tr>";
@@ -34,7 +38,7 @@ var HVmd = (function () {
       }
       if (!l.trim()) { i++; continue; }
       var st = [];
-      while (i < L.length && L[i].trim() && !/^(#{1,4}\s|```|>\s?|\s*([-*]|\d+\.)\s+)/.test(L[i]) && !(/^\s*\|.*\|\s*$/.test(L[i]) && i + 1 < L.length && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1]))) st.push(L[i++]);
+      while (i < L.length && L[i].trim() && !/^(#{1,4}\s|```|>\s?|\s*([-*]|\d+\.)\s+)/.test(L[i]) && !BILD.test(L[i]) &&!(/^\s*\|.*\|\s*$/.test(L[i]) && i + 1 < L.length && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1]))) st.push(L[i++]);
       ut.push("<p>" + st.map(rad).join("<br>") + "</p>");
     }
     return ut.join("\n");
