@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Förare och kommuner · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<div class="wrap">
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
+  <div id="hv-innehall" hidden>
+    <div class="sidhuvud">
+      <div><h1>Förare och kommuner</h1><p id="undertext">Telefoner som delar kommunen. Bara kommuner och par med minst 20 telefoner visas, avrundat till tiotal.</p></div>
+      
+    </div>
+    <p class="lapp-notis" id="notis" hidden></p>
+    <section class="rad-n" id="nyckeltal" aria-label="Nyckeltal"></section>
+    <div class="falt">
+      <section class="panel" style="flex:2 1 520px"><h2 class="stor">Kommuner</h2><p class="under" id="kom-under"></p><div id="kommuner"></div></section>
+      <section class="panel" style="flex:1 1 320px"><h2 class="stor">Där de pendlar</h2><p class="under">Telefoner som har varit i båda kommunerna de senaste 12 månaderna.</p><div id="par"></div></section>
+    </div>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script src="assets/sida.js"></script>
+<script>
+(function () {
+  // Förare och kommuner (Halkvakt DECISIONS #1065): app_enhet_kommun_stat() och kommunparen, båda med gränsen 20.
+  var $ = function (id) { return document.getElementById(id); };
+  var T = HVS.tal, el = HVS.el;
+  function ladda() {
+    return Promise.all([HV.api("oversikt", { dagar: 7 }), HV.api("detaljer", { dagar: 7 })]).then(function (r) {
+      var o = r[0], d = r[1], e = o.enheter || {}, k = o.kommuner || [];
+      HVS.testnotis($("notis"), e, d);
+      HVS.nyckeltal($("nyckeltal"), [
+        { etikett: "DELAR KOMMUNEN", varde: T(e.delar), sub: "iPhone " + T(e.ios) + " · Android " + T(e.android) },
+        { etikett: "KOMMUNER SOM VISAS", varde: T(k.length), sub: "av 290, med minst 20 telefoner" },
+        { etikett: "MED KOMMUNLISTA", varde: T(e.med_lista), sub: "har skickat kommunerna de varit i" }
+      ]);
+      $("kom-under").textContent = k.length ? "Störst först." : "";
+      HVS.stapelrader($("kommuner"), k.map(function (x) { return { namn: x.namn, antal: x.antal }; }), { tomt: "Ingen kommun har 20 telefoner än. När fler har en version som frågar fylls listan." });
+      HVS.stapelrader($("par"), (d.par || []).map(function (x) { return { namn: x.a_namn + "–" + x.b_namn, antal: x.antal }; }), { tomt: "Inget par har 20 telefoner än." });
+    }, function () { $("undertext").textContent = "Förarna gick inte att hämta just nu."; });
+  }
+  HV.sida("statistik", ladda);
+})();
+</script>
+</body>
+</html>

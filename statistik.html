@@ -15,7 +15,7 @@
     --sans:"Instrument Sans","Helvetica Neue",Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; color-scheme:dark; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--mark); color:var(--text); font:15px/1.5 var(--sans); }
-  .wrap { max-width:960px; margin:0 auto; padding:24px 16px 64px; }
+  .wrap { max-width:1280px; margin:0 auto; padding:24px 16px 64px; }
   header { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
   h1 { font-size:24px; margin:0; letter-spacing:-.015em; font-weight:600; }
   h1 b { font-family:var(--mono); font-weight:600; letter-spacing:.12em; font-size:14px; display:block; color:var(--dampad); margin-bottom:4px; }
@@ -58,7 +58,7 @@
   .korthet li:first-child { border-top:0; padding-top:0; }
   .korthet li b { font-family:var(--mono); font-weight:600; }
 
-  .tal { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:10px; }
+  .tal { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-top:10px; }
   @media (max-width:760px) { .tal { grid-template-columns:1fr 1fr; } }
   .tal .ruta { margin:0; }
   .tal span { display:block; font:11px var(--mono); color:var(--dampad); text-transform:uppercase; letter-spacing:.1em; }
@@ -71,6 +71,7 @@
   nav.flikar button[aria-selected="true"] { background:var(--upp); color:var(--text); }
   @media (max-width:520px) { nav.flikar button { padding:10px 8px; font-size:14px; } }
   .flik[hidden] { display:none; }
+  [hidden] { display:none !important; }
   .ingress { color:var(--text2); font-size:15px; margin:0 2px 12px; max-width:70ch; }
 
   h2 { font:600 11px var(--mono); color:var(--dampad); text-transform:uppercase; letter-spacing:.12em; margin:0 0 12px; }
@@ -671,7 +672,23 @@
     try { localStorage.setItem("hv-statflik", namn); } catch (e) {}
   }
   document.querySelectorAll("nav.flikar button").forEach(function (b) { b.addEventListener("click", function () { visaFlik(b.dataset.flik); }); });
-  try { var f = localStorage.getItem("hv-statflik"); if (f && $("flik-" + f)) visaFlik(f); } catch (e) {}
+  // Menyn pekar på en del i taget (?vy=sajten, annonser, tidningar; Halkvakt DECISIONS #1065): då visas bara den delen, utan flikar
+  // och med allt utfällt. Utan ?vy= är sidan som förut.
+  var VY = { sajten: "Webb och sök", annonser: "Annonser", tidningar: "Tidningar", appen: "Appen", dygn: "Dygn för dygn" };
+  var vy = new URLSearchParams(location.search).get("vy");
+  if (vy && VY[vy] && $("flik-" + vy)) {
+    visaFlik(vy);
+    document.querySelector("nav.flikar").hidden = true;
+    document.querySelector(".korthet").hidden = true;
+    $("jamfor").hidden = true;
+    if (vy !== "sajten") document.querySelector(".tal").hidden = true;
+    else document.querySelectorAll(".tal .ruta")[3].hidden = true;   // förarna står under Översikt och Appversioner
+    document.querySelectorAll("details.mer").forEach(function (d) { d.open = true; });
+    document.querySelector("h1").innerHTML = "<b>HALKVAKT</b>" + VY[vy];
+    document.title = VY[vy] + " · Halkvakt admin";
+  } else {
+    try { var f = localStorage.getItem("hv-statflik"); if (f && $("flik-" + f)) visaFlik(f); } catch (e) {}
+  }
 
   // Periodknapparna. Datum öppnar två datumfält, förifyllda med perioden som visades.
   document.querySelectorAll(".val button[data-p]").forEach(function (b) {

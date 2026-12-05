@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Appversioner · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<div class="wrap">
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
+  <div id="hv-innehall" hidden>
+    <div class="sidhuvud">
+      <div><h1>Appversioner</h1><p id="undertext">Vilka versioner förarna kör, räknat i vaktdagar: telefoner med vakten igång per dygn.</p></div>
+      <div class="hoger"><div class="val" role="group" aria-label="Period" id="period">
+        <button type="button" data-dagar="1" aria-pressed="false">I DAG</button>
+        <button type="button" data-dagar="7" aria-pressed="true">7 D</button>
+        <button type="button" data-dagar="30" aria-pressed="false">30 D</button>
+      </div></div>
+    </div>
+    <section class="rad-n" id="nyckeltal" aria-label="Nyckeltal"></section>
+    <section class="panel diagram" style="margin-bottom:16px"><h2 class="stor">Per dag, 30 dagar</h2><p class="under">De fyra största versionerna. Peka på kurvan för dagens tal.</p><div id="kurva"></div></section>
+    <div class="falt">
+      <section class="panel" style="flex:1 1 420px"><h2 class="stor">Versionerna</h2><p class="under">I perioden, störst först.</p><div id="versioner"></div></section>
+      <section class="panel" style="flex:1 1 420px"><h2 class="stor">Fel per version</h2><p class="under">Det som gick fel, en gång per vaktpass och sort.</p>
+        <table class="tabell"><thead><tr><th>VERSION</th><th>FEL</th><th class="n">ANTAL</th></tr></thead><tbody id="fel"></tbody></table></section>
+    </div>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script src="assets/sida.js"></script>
+<script>
+(function () {
+  // Appversioner (Halkvakt DECISIONS #1065): admin_detaljer(), aktiv_dag och fel per version ur appens räknare.
+  var $ = function (id) { return document.getElementById(id); };
+  var T = HVS.tal, el = HVS.el;
+  var FEL = { plats_borta: "Platsen försvann", gammal_data: "Gammal data", hamtning_fel: "Hämtningen föll", start_nekad: "Start nekad" };
+  var FARG = ["#FFC94A", "#E9EFF2", "#1FB25A", "#6F7C83"];
+  var dagar = 7;
+  var namn = function (x) { return (x.app === "ios" ? "iPhone " : "Android ") + (x.version || "okänd"); };
+  function ladda() {
+    $("undertext").textContent = HVS.fonsterText(dagar).replace(" jämfört med", ", jämfört med");
+    return HV.api("detaljer", { dagar: dagar }).then(function (d) {
+      var v = d.versioner || [], tot = v.reduce(function (s, x) { return s + x.vaktdagar; }, 0);
+      var senaste = v.map(function (x) { return x.version || ""; }).sort(function (a, b) { return b.localeCompare(a, "sv", { numeric: true }); })[0];
+      var paNyast = v.filter(function (x) { return x.version === senaste; }).reduce(function (s, x) { return s + x.vaktdagar; }, 0);
+      HVS.nyckeltal($("nyckeltal"), [
+        { etikett: "VAKTDAGAR", varde: T(tot), sub: "i perioden" },
+        { etikett: "NYASTE VERSIONEN", varde: senaste || "–", sub: tot ? Math.round(100 * paNyast / tot) + " % av vaktdagarna" : "" },
+        { etikett: "IPHONE", varde: T(v.filter(function (x) { return x.app === "ios"; }).reduce(function (s, x) { return s + x.vaktdagar; }, 0)), sub: "vaktdagar" },
+        { etikett: "ANDROID", varde: T(v.filter(function (x) { return x.app === "android"; }).reduce(function (s, x) { return s + x.vaktdagar; }, 0)), sub: "vaktdagar" }
+      ]);
+      HVS.stapelrader($("versioner"), v.map(function (x) { return { namn: namn(x), sub: "i går " + T(x.senaste_dygnet), antal: x.vaktdagar, text: T(x.vaktdagar) + " · " + (tot ? Math.round(100 * x.vaktdagar / tot) : 0) + " %" }; }));
+      var per = d.versioner_per_dag || [], idx = {}; per.forEach(function (x) { idx[x.dag] = x.per; });
+      var lista = []; for (var i = 29; i >= 0; i--) { var t = new Date(d.idag + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - i); lista.push(t.toISOString().slice(0, 10)); }
+      var summa = {}; per.forEach(function (x) { for (var k in x.per) summa[k] = (summa[k] || 0) + x.per[k]; });
+      var storst = Object.keys(summa).sort(function (a, b) { return summa[b] - summa[a]; }).slice(0, 4);
+      if (storst.length) HVS.kurva($("kurva"), lista, storst.map(function (k, i) {
+        return { namn: k.replace(/^ios /, "iPhone ").replace(/^android /, "Android "), varden: lista.map(function (dd) { return (idx[dd] || {})[k] || 0; }), farg: FARG[i], streckad: i === 3 };
+      }), { etikett: "Vaktdagar per version" });
+      var f = $("fel"); f.textContent = "";
+      var fel = d.fel_per_version || [];
+      if (!fel.length) { var tr = el("tr"); tr.appendChild(el("td", "", "Inga fel i perioden.")); f.appendChild(tr); }
+      fel.forEach(function (x) { var tr = el("tr"); tr.appendChild(el("td", "", namn(x))); tr.appendChild(el("td", "", FEL[x.fel] || x.fel)); tr.appendChild(el("td", "n", T(x.antal))); f.appendChild(tr); });
+    }, function () { $("undertext").textContent = "Versionerna gick inte att hämta just nu."; });
+  }
+  HVS.period($("period"), function (d) { dagar = d; ladda(); });
+  HV.sida("statistik", ladda);
+})();
+</script>
+</body>
+</html>

@@ -90,3 +90,21 @@ button.liten.rod { color:var(--rod); }
 .undermeny { display:flex; gap:4px; margin:-6px 0 18px; border-bottom:1px solid var(--kant); }
 .undermeny a { color:var(--text2); text-decoration:none; font:500 14px var(--sans); padding:10px 12px; min-height:44px; display:flex; align-items:center; border-bottom:2px solid transparent; margin-bottom:-1px; }
 .undermeny a[aria-current="page"] { color:var(--text); border-bottom-color:var(--gul); }
+
+/* Charts with their numbers (assets/sida.js, Halkvakt DECISIONS #1061). */
+.kurvram { display:flex; gap:8px; }
+.kurvaxel { position:relative; width:44px; flex:none; font:11px var(--mono); color:var(--dampad); }
+.kurvaxel span { position:absolute; right:0; transform:translateY(-50%); }
+.kurvyta { position:relative; flex:1; min-width:0; cursor:crosshair; }
+.kurvyta svg { width:100%; height:220px; display:block; }
+.kurvetikett { position:absolute; transform:translate(-50%, -150%); font:600 12px var(--mono); color:var(--text); background:var(--panel); border:1px solid var(--skilje); border-radius:6px; padding:1px 6px; pointer-events:none; white-space:nowrap; }
+.kurvtips { position:absolute; top:6px; transform:translateX(-50%); background:var(--upp); border:1px solid var(--skilje); border-radius:10px; padding:8px 10px; font-size:13px; display:flex; flex-direction:column; gap:2px; pointer-events:none; white-space:nowrap; z-index:2; }
+.kurvtips b { font:600 11px var(--mono); letter-spacing:.1em; color:var(--dampad); }
+.kurvdagar { display:flex; justify-content:space-between; font:11px var(--mono); letter-spacing:.1em; color:var(--dampad); margin:6px 0 4px 52px; }
+.lapp-notis { background:rgba(255,201,74,.08); border:1px solid rgba(255,201,74,.35); border-radius:12px; padding:10px 14px; font-size:13px; color:var(--text2); margin:0 0 16px; }
+.tabell { width:100%; border-collapse:collapse; font-size:14px; }
+.tabell th { text-align:left; font:500 11px var(--mono); letter-spacing:.12em; color:var(--dampad); padding:8px 6px; }
+.tabell td { padding:10px 6px; border-top:1px dashed var(--skilje); }
+.tabell td.n, .tabell th.n { text-align:right; font-family:var(--mono); }
+.ok { color:var(--gron); font:600 11px var(--mono); letter-spacing:.1em; }
+.varn { color:var(--gul); font:600 11px var(--mono); letter-spacing:.1em; }

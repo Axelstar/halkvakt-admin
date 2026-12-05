@@ -59,9 +59,8 @@
               <button type="button" data-matt="intro" aria-pressed="false">NYA</button>
             </div>
           </div>
-          <div class="forklaring-rad"><span><i class="prick" style="width:16px;height:3px;background:var(--gul)"></i>Senaste 30 dagarna</span><span><i class="prick" style="width:16px;height:0;border-top:2px dashed var(--dampad2);border-radius:0"></i>30 dagarna innan</span></div>
-          <svg viewBox="0 0 870 220" preserveAspectRatio="none" role="img" id="kurva" aria-label="Per dag, senaste 30 dagarna mot de 30 innan"></svg>
-          <div class="forklaring-rad" id="axel" style="justify-content:space-between;font:11px var(--mono);letter-spacing:.1em;color:var(--dampad)"></div>
+          <p class="under">Peka på kurvan för att se dagens tal. <a href="statistik?vy=dygn">Dygn för dygn i en tabell</a></p>
+          <div id="kurva"></div>
         </section>
         <section class="panel" style="flex:1 1 320px" id="nu-panel" hidden>
           <h2 class="stor">Nu på tavlan</h2>
@@ -93,6 +92,7 @@
   </div>
 </div>
 <script src="assets/admin.js"></script>
+<script src="assets/sida.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -115,7 +115,7 @@
       ["VAKTEN IGÅNG", tal(snitt), andring(snitt, snittF), "telefoner per dag i snitt"],
       ["RÖSTVARNINGAR", tal(nu.varningar), andring(nu.varningar || 0, fore.varningar || 0), "spelade i bilen"],
       ["NYA FÖRARE", tal(nu.intro), andring(nu.intro || 0, fore.intro || 0), "klara med introduktionen"],
-      ["DELAR KOMMUNEN", tal(e.delar), null, "iPhone " + tal(e.ios) + " · Android " + tal(e.android)],
+      ["DELAR KOMMUNEN", tal(e.delar), null, "iPhone " + tal(e.ios) + " · Android " + tal(e.android) + (o.fragar != null && o.fragar < 0.5 ? ". Frågan finns bara i 0.4.3, som " + Math.round(100 * o.fragar) + " % av förarna kör än" : "")],
       ["KAN NÅS MED NOTIS", tal(e.kommunvarning), null, e.delar ? Math.round(100 * (e.kommunvarning || 0) / e.delar) + " % av dem som delar" : "ingen delar än"]
     ];
     var n = $("nyckeltal"); n.textContent = "";
@@ -128,26 +128,16 @@
     });
   }
 
+  var MATTNAMN = { aktiva: "Telefoner med vakten igång", varningar: "Röstvarningar", intro: "Nya förare" };
   function kurva(o) {
-    var p = (o.per_dag || []).map(function (x) { return x[matt] || 0; });
-    var cur = p.slice(-30), prev = p.slice(-60, -30), max = Math.max.apply(null, cur.concat(prev).concat([1])) * 1.1;
-    var W = 870, H = 220, x = function (i) { return Math.round(i * W / 29); }, y = function (v) { return Math.round(H - v / max * H); };
-    var pts = function (a) { return a.map(function (v, i) { return x(i) + "," + y(v); }).join(" "); };
-    var s = $("kurva"); s.innerHTML = "";
-    var ns = "http://www.w3.org/2000/svg";
-    [55, 110, 165].forEach(function (yy) { var l = document.createElementNS(ns, "line"); l.setAttribute("x1", 0); l.setAttribute("x2", W); l.setAttribute("y1", yy); l.setAttribute("y2", yy); l.setAttribute("stroke", "#1E282D"); s.appendChild(l); });
-    [[prev, "#6F7C83", "5 5", 2], [cur, "#FFC94A", "", 3]].forEach(function (r) {
-      var pl = document.createElementNS(ns, "polyline"); pl.setAttribute("points", pts(r[0])); pl.setAttribute("fill", "none");
-      pl.setAttribute("stroke", r[1]); pl.setAttribute("stroke-width", r[3]); pl.setAttribute("vector-effect", "non-scaling-stroke");
-      if (r[2]) pl.setAttribute("stroke-dasharray", r[2]); pl.setAttribute("stroke-linejoin", "round"); s.appendChild(pl);
-    });
-    var ax = $("axel"); ax.textContent = "";
-    var dag = (o.per_dag || []).slice(-30);
-    [0, 7, 14, 21, 29].forEach(function (i) {
-      if (!dag[i]) return;
-      var d = new Date(dag[i].dag + "T12:00:00Z");
-      ax.appendChild(el("span", "", d.getUTCDate() + " " + ["JAN","FEB","MAR","APR","MAJ","JUN","JUL","AUG","SEP","OKT","NOV","DEC"][d.getUTCMonth()]));
-    });
+    var p = o.per_dag || [];
+    var nu = p.slice(-30), fore = p.slice(-60, -30);
+    var cur = nu.map(function (x) { return x[matt] || 0; }), prev = fore.map(function (x) { return x[matt] || 0; });
+    var sum = function (a) { return a.reduce(function (s, x) { return s + x; }, 0); };
+    HVS.kurva($("kurva"), nu.map(function (x) { return x.dag; }), [
+      { namn: MATTNAMN[matt] + ", senaste 30 dagarna", varden: cur, farg: "#FFC94A", summa: sum(cur) },
+      { namn: "30 dagarna innan", varden: prev, farg: "#6F7C83", streckad: true, summa: sum(prev) }
+    ], { etikett: MATTNAMN[matt] + " per dag" });
   }
 
   function tratt(o) {
@@ -196,7 +186,8 @@
   function rita(o) { senaste = o; nyckeltal(o); kurva(o); tratt(o); kommuner(o); notiser(o); }
   function laddaOversikt() {
     $("fonstertext").textContent = dagar === 1 ? "I dag jämfört med i går." : "Senaste " + dagar + " dagarna jämfört med " + dagar + " dagarna innan.";
-    return HV.api("oversikt", { dagar: dagar }).then(rita, function () { $("fonstertext").textContent = "Översikten gick inte att hämta just nu."; });
+    return Promise.all([HV.api("oversikt", { dagar: dagar }), HV.api("detaljer", { dagar: dagar }).catch(function () { return null; })])
+      .then(function (r) { if (r[1]) r[0].fragar = HVS.andelSomFragar(r[1]); rita(r[0]); }, function () { $("fonstertext").textContent = "Översikten gick inte att hämta just nu."; });
   }
   function laddaNu() {
     return HV.api("kort").then(function (k) {
@@ -232,7 +223,10 @@
     HV.sida("", function (jag) {
       $("inne").hidden = false;
       var h = new Date().getHours();
-      $("halsning").textContent = (h < 10 ? "God morgon" : h < 18 ? "Hej" : "God kväll") + ", " + jag.epost.split("@")[0].split(".")[0].replace(/^./, function (c) { return c.toUpperCase(); });
+      // A name only when the address is a person's (bengt@, axel.lagerlof@), not a shared box like hej@.
+      var lokal = jag.epost.split("@")[0].split(".")[0];
+      var namn = /^(hej|info|admin|kontakt|support|halkvakt)$/i.test(lokal) ? "" : ", " + lokal.replace(/^./, function (c) { return c.toUpperCase(); });
+      $("halsning").textContent = (h < 10 ? "God morgon" : h < 18 ? "Hej" : "God kväll") + namn;
       var harStat = HV.far(jag, "statistik");
       if (harStat) { $("oversikt").hidden = false; $("periodval").hidden = false; laddaOversikt(); }
       if (HV.far(jag, "prioriteringar") && harStat) laddaNu();

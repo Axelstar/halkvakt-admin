@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Varningar · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<div class="wrap">
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
+  <div id="hv-innehall" hidden>
+    <div class="sidhuvud">
+      <div><h1>Varningar</h1><p id="undertext">Röstvarningarna som spelades i bilarna, ur appens räknare.</p></div>
+      <div class="hoger"><div class="val" role="group" aria-label="Period" id="period">
+        <button type="button" data-dagar="1" aria-pressed="false">I DAG</button>
+        <button type="button" data-dagar="7" aria-pressed="true">7 D</button>
+        <button type="button" data-dagar="30" aria-pressed="false">30 D</button>
+      </div></div>
+    </div>
+    <section class="rad-n" id="nyckeltal" aria-label="Nyckeltal"></section>
+    <section class="panel diagram" style="margin-bottom:16px"><h2 class="stor">Per dag, 30 dagar</h2><p class="under">Peka på kurvan för att se dagens tal.</p><div id="kurva"></div></section>
+    <div class="falt">
+      <section class="panel" style="flex:1 1 380px"><h2 class="stor">Per fara</h2><p class="under" id="fara-under"></p><div id="faror"></div></section>
+      <section class="panel" style="flex:1 1 380px"><h2 class="stor">Avståndet när rösten talade</h2><p class="under">I perioden.</p><div id="avstand"></div></section>
+    </div>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script src="assets/sida.js"></script>
+<script>
+(function () {
+  // Varningar (Halkvakt DECISIONS #1065): admin_detaljer(), appens räknare per fara och avstånd.
+  var $ = function (id) { return document.getElementById(id); };
+  var T = HVS.tal, el = HVS.el;
+  var FARA = { accident: "Olycka", slippery_segment: "Halka", icing_point: "Frysrisk", wildlife: "Vilt", camera: "Fartkamera", kandidat: "Prognos", smavag: "Småvägar" };
+  var ORDNING = ["under400", "400-800", "800-1200", "1200-3000", "over3000"];
+  var AVST = { under400: "Under 400 m", "400-800": "400–800 m", "800-1200": "800 m–1,2 km", "1200-3000": "1,2–3 km", over3000: "Över 3 km" };
+  var dagar = 7;
+  function ladda() {
+    $("undertext").textContent = HVS.fonsterText(dagar);
+    return HV.api("detaljer", { dagar: dagar }).then(function (d) {
+      var v = d.varningar || [], nu = 0, fore = 0; v.forEach(function (x) { nu += x.nu; fore += x.fore; });
+      var b = d.banner || { visad: 0, tyst: 0 };
+      var topp = v[0];
+      HVS.nyckeltal($("nyckeltal"), [
+        { etikett: "RÖSTVARNINGAR", varde: T(nu), andring: HVS.andring(nu, fore), sub: "spelade i bilen" },
+        { etikett: "VANLIGAST", varde: topp ? FARA[topp.fara] || topp.fara : "–", sub: topp ? T(topp.nu) + " varningar" : "" },
+        { etikett: "BANNERN VISADES", varde: T(b.visad), sub: b.visad + b.tyst ? Math.round(100 * b.visad / (b.visad + b.tyst)) + " % av gångerna" : "" },
+        { etikett: "ERSATTA KORT", varde: T(d.ersatta), sub: "ett viktigare kort tog över" }
+      ]);
+      var per = d.varningar_per_dag || [], idx = {}; per.forEach(function (x) { idx[x.dag] = x.per; });
+      var lista = []; for (var i = 29; i >= 0; i--) { var t = new Date(d.idag + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - i); lista.push(t.toISOString().slice(0, 10)); }
+      var summa = function (k) { return lista.map(function (dd) { var p = idx[dd] || {}; return k ? (p[k] || 0) : Object.keys(p).reduce(function (s, x) { return s + p[x]; }, 0); }); };
+      var alla = summa(), halka = summa("slippery_segment"), kamera = summa("camera");
+      HVS.kurva($("kurva"), lista, [
+        { namn: "Alla", varden: alla, farg: "#FFC94A", summa: alla.reduce(function (a, x) { return a + x; }, 0) },
+        { namn: "Halka", varden: halka, farg: "#E9EFF2" },
+        { namn: "Fartkamera", varden: kamera, farg: "#6F7C83", streckad: true }
+      ], { etikett: "Röstvarningar per dag" });
+      $("fara-under").textContent = "Jämfört med " + (dagar === 1 ? "i går" : "de " + dagar + " dagarna innan") + ".";
+      HVS.stapelrader($("faror"), v.map(function (x) { var a = HVS.andring(x.nu, x.fore); return { namn: FARA[x.fara] || x.fara, sub: a[0], antal: x.nu }; }));
+      var av = {}, tot = 0; (d.avstand || []).forEach(function (x) { av[x.avstand] = x.antal; tot += x.antal; });
+      HVS.stapelrader($("avstand"), ORDNING.map(function (k) { return { namn: AVST[k], antal: av[k] || 0, text: tot ? Math.round(100 * (av[k] || 0) / tot) + " %" : "0 %" }; }));
+    }, function () { $("undertext").textContent = "Varningarna gick inte att hämta just nu."; });
+  }
+  HVS.period($("period"), function (d) { dagar = d; ladda(); });
+  HV.sida("statistik", ladda);
+})();
+</script>
+</body>
+</html>

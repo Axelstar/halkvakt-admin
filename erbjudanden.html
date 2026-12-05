@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Erbjudanden · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<div class="wrap">
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
+  <div id="hv-innehall" hidden>
+    <div class="sidhuvud">
+      <div><h1>Erbjudanden</h1><p id="undertext">Erbjudanden från partner till förarna.</p></div>
+      
+    </div>
+    <section class="rad-n" id="nyckeltal" aria-label="Nyckeltal"></section>
+    <section class="panel"><h2 class="stor">Inga erbjudanden ute</h2>
+      <p class="under" style="max-width:70ch">Frågan om erbjudanden ställs till förarna först när det finns ett riktigt erbjudande från en partner. Ett erbjudande går aldrig ut medan vakten är igång.</p></section>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script src="assets/sida.js"></script>
+<script>
+(function () {
+  // Erbjudanden (Halkvakt DECISIONS #1065): bara ja-talen tills det finns en partner.
+  var $ = function (id) { return document.getElementById(id); };
+  var T = HVS.tal, el = HVS.el;
+  function ladda() {
+    return HV.api("oversikt", { dagar: 7 }).then(function (o) {
+      var e = o.enheter || {};
+      HVS.nyckeltal($("nyckeltal"), [
+        { etikett: "JA TILL ERBJUDANDEN", varde: T(e.erbjudanden), sub: "av " + T(e.delar) + " som delar kommunen" },
+        { etikett: "ERBJUDANDEN UTE", varde: "0", sub: "inga partner än" }
+      ]);
+    }, function () { $("undertext").textContent = "Talen gick inte att hämta just nu."; });
+  }
+  HV.sida("statistik", ladda);
+})();
+</script>
+</body>
+</html>
