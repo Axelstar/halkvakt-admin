@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Motorn · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<div class="wrap">
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
+  <div id="hv-innehall" hidden>
+    <div class="sidhuvud">
+      <div><h1>Motorn</h1><p id="undertext">Hämtar vi, sparar vi och når det appen? Samma tre frågor som vakthunden ställer.</p></div>
+      
+    </div>
+    <section class="rad-n" id="nyckeltal" aria-label="Nyckeltal"></section>
+    <div class="falt">
+      <section class="panel" style="flex:1 1 380px"><h2 class="stor">Källorna</h2><p class="under">Senaste hämtningen per källa.</p>
+        <table class="tabell"><thead><tr><th>KÄLLA</th><th class="n">SENAST</th><th class="n">LÄGE</th></tr></thead><tbody id="kallor"></tbody></table></section>
+      <section class="panel" style="flex:2 1 520px"><h2 class="stor">Schemalagda jobb</h2><p class="under">Senaste körningen och fel det senaste dygnet, ur databasens schemaläggare.</p>
+        <div style="overflow-x:auto"><table class="tabell" style="min-width:520px"><thead><tr><th>JOBB</th><th>SCHEMA</th><th class="n">SENAST</th><th class="n">FEL 24 H</th><th class="n">LÄGE</th></tr></thead><tbody id="jobb"></tbody></table></div></section>
+    </div>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script src="assets/sida.js"></script>
+<script>
+(function () {
+  // Motorn (Halkvakt DECISIONS #1061): admin_detaljer().motorn och läget per län på halkvakt.se.
+  var $ = function (id) { return document.getElementById(id); };
+  var T = HVS.tal, el = HVS.el;
+  function lage(ok) { return el("span", ok ? "ok" : "varn", ok ? "● OK" : "● KOLLA"); }
+  function rad(celler) { var tr = el("tr"); celler.forEach(function (c) { var td = el("td", c[1] || ""); if (c[0] instanceof Node) td.appendChild(c[0]); else td.textContent = c[0]; tr.appendChild(td); }); return tr; }
+  function minSedan(iso) { return iso ? (Date.now() - new Date(iso).getTime()) / 60000 : Infinity; }
+  function ladda() {
+    return Promise.all([
+      HV.api("detaljer", { dagar: 1 }),
+      fetch("https://halkvakt.se/data/lan.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    ]).then(function (r) {
+      var m = r[0].motorn || {}, lan = r[1];
+      var jobb = m.jobb || [], fel = jobb.filter(function (j) { return j.fel_dygn > 0 || j.status === "failed"; });
+      var matning = minSedan(m.senaste_matning), fil = lan && lan.generated_at ? minSedan(lan.generated_at) : Infinity;
+      HVS.nyckeltal($("nyckeltal"), [
+        { etikett: "SENASTE MÄTNINGEN", varde: HVS.sedan(m.senaste_matning), andring: matning < 60 ? ["OK", "upp"] : ["KOLLA", "ner"], sub: "från vägväderstationerna" },
+        { etikett: "APPENS FIL", varde: lan ? HVS.sedan(lan.generated_at) : "okänt", andring: fil < 45 ? ["OK", "upp"] : ["KOLLA", "ner"], sub: "läget per län på halkvakt.se" },
+        { etikett: "SCHEMALAGDA JOBB", varde: T(jobb.filter(function (j) { return j.aktiv; }).length), sub: "aktiva av " + T(jobb.length) },
+        { etikett: "JOBB MED FEL", varde: T(fel.length), andring: fel.length ? ["KOLLA", "ner"] : ["OK", "upp"], sub: "senaste dygnet" }
+      ]);
+      var k = $("kallor"); k.textContent = "";
+      (m.kallor || []).forEach(function (x) { var min = minSedan(x.senast); k.appendChild(rad([[x.kalla], [HVS.sedan(x.senast), "n"], [lage(min < 180), "n"]])); });
+      var j = $("jobb"); j.textContent = "";
+      if (!jobb.length) j.appendChild(rad([["Inga jobb att visa."]]));
+      jobb.forEach(function (x) {
+        var ok = !(x.fel_dygn > 0 || x.status === "failed") && x.aktiv;
+        j.appendChild(rad([[x.namn.replace(/^halkvakt-/, "")], [x.schema, "meta"], [HVS.sedan(x.senast), "n"], [T(x.fel_dygn), "n"], [lage(ok), "n"]]));
+      });
+    }, function () { $("undertext").textContent = "Läget gick inte att hämta just nu."; });
+  }
+  HV.sida("statistik", ladda);
+})();
+</script>
+</body>
+</html>

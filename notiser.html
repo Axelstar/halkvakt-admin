@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Notiser · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<div class="wrap">
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
+  <div id="hv-innehall" hidden>
+    <div class="sidhuvud">
+      <div><h1>Notiser</h1><p id="undertext">Notiserna till förarna de senaste 14 dagarna. Kommunvarningarna skickas av sig själva.</p></div>
+      
+    </div>
+    <section class="rad-n" id="nyckeltal" aria-label="Nyckeltal"></section>
+    <section class="panel"><h2 class="stor">Skickat</h2><p class="under">Prov till en enda telefon visas inte.</p>
+      <div style="overflow-x:auto"><table class="tabell" style="min-width:560px"><thead><tr><th>NÄR</th><th>NOTIS</th><th>MOTTAGARE</th><th class="n">SKICKADE</th><th class="n">FÖLL</th></tr></thead><tbody id="lista"></tbody></table></div></section>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script src="assets/sida.js"></script>
+<script>
+(function () {
+  // Notiser (Halkvakt DECISIONS #1061): push_utskick ur admin_oversikt(), bara läsning.
+  var $ = function (id) { return document.getElementById(id); };
+  var T = HVS.tal, el = HVS.el;
+  function ladda() {
+    return HV.api("oversikt", { dagar: 7 }).then(function (o) {
+      var u = o.utskick || [], e = o.enheter || {};
+      var skickade = u.reduce(function (s, x) { return s + (x.skickade || 0); }, 0);
+      HVS.nyckeltal($("nyckeltal"), [
+        { etikett: "UTSKICK", varde: T(u.length), sub: "senaste 14 dagarna" },
+        { etikett: "NOTISER SOM GICK FRAM", varde: T(skickade), sub: "till telefoner" },
+        { etikett: "KAN NÅS NU", varde: T(e.kommunvarning), sub: "har kommunvarningar på" }
+      ]);
+      var l = $("lista"); l.textContent = "";
+      if (!u.length) { var tr = el("tr"); var td = el("td", "", "Inga notiser de senaste 14 dagarna."); td.colSpan = 5; tr.appendChild(td); l.appendChild(tr); }
+      u.forEach(function (x) {
+        var tr = el("tr");
+        tr.appendChild(el("td", "meta", new Date(x.skapad).toLocaleString("sv-SE", { timeZone: "Europe/Stockholm", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })));
+        var n = el("td"); n.appendChild(el("b", "", x.rubrik)); n.appendChild(el("br")); n.appendChild(el("span", "meta", x.text)); tr.appendChild(n);
+        tr.appendChild(el("td", "", (x.kommun_namn || (x.lan ? "län " + x.lan : "")) + " · " + (x.slag === "varning" ? "kommunvarning" : "erbjudande")));
+        tr.appendChild(el("td", "n", x.klar ? T(x.skickade) : "väntar"));
+        tr.appendChild(el("td", "n", T(x.fallna)));
+        l.appendChild(tr);
+      });
+    }, function () { $("undertext").textContent = "Notiserna gick inte att hämta just nu."; });
+  }
+  HV.sida("statistik", ladda);
+})();
+</script>
+</body>
+</html>

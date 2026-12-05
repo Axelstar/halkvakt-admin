@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Samtycken · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<div class="wrap">
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
+  <div id="hv-innehall" hidden>
+    <div class="sidhuvud">
+      <div><h1>Samtycken</h1><p id="undertext">Vad förarna har sagt ja till, och platsvalen i introduktionen.</p></div>
+      <div class="hoger"><div class="val" role="group" aria-label="Period" id="period">
+        <button type="button" data-dagar="1" aria-pressed="false">I DAG</button>
+        <button type="button" data-dagar="7" aria-pressed="true">7 D</button>
+        <button type="button" data-dagar="30" aria-pressed="false">30 D</button>
+      </div></div>
+    </div>
+    <p class="lapp-notis" id="notis" hidden></p>
+    <section class="rad-n" id="nyckeltal" aria-label="Nyckeltal"></section>
+    <section class="panel diagram" style="margin-bottom:16px"><h2 class="stor">Platsvalen per dag, 30 dagar</h2><p class="under">Vad nya förare valde när telefonen frågade om platsen. Peka på kurvan för dagens tal.</p><div id="kurva"></div></section>
+    <div class="falt">
+      <section class="panel" style="flex:1 1 380px"><h2 class="stor">Platsen</h2><p class="under" id="plats-under"></p><div id="plats"></div></section>
+      <section class="panel" style="flex:1 1 380px"><h2 class="stor">Notiserna</h2><p class="under">I perioden.</p><div id="notiser"></div></section>
+    </div>
+    <p class="ingress">Den som säger nej till kommundata skickar ingenting, så nejen går inte att räkna här. Det kräver en ny händelse i appens räknare.</p>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script src="assets/sida.js"></script>
+<script>
+(function () {
+  // Samtycken (Halkvakt DECISIONS #1061): app_enhet i summor och platsvalen ur appens räknare.
+  var $ = function (id) { return document.getElementById(id); };
+  var T = HVS.tal, el = HVS.el;
+  var dagar = 7;
+  function ladda() {
+    $("undertext").textContent = HVS.fonsterText(dagar);
+    return Promise.all([HV.api("oversikt", { dagar: dagar }), HV.api("detaljer", { dagar: dagar })]).then(function (r) {
+      var o = r[0], d = r[1], e = o.enheter || {}, nu = o.nu || {}, fore = o.fore || {};
+      HVS.testnotis($("notis"), e, d);
+      var pct = function (a, b) { return b ? Math.round(100 * (a || 0) / b) + " %" : "–"; };
+      HVS.nyckeltal($("nyckeltal"), [
+        { etikett: "DELAR KOMMUNEN", varde: T(e.delar), sub: "iPhone " + T(e.ios) + " · Android " + T(e.android) },
+        { etikett: "NOTISER PÅ", varde: T(e.notisadress), sub: pct(e.notisadress, e.delar) + " av dem som delar" },
+        { etikett: "KOMMUNVARNINGAR PÅ", varde: T(e.kommunvarning), sub: pct(e.kommunvarning, e.delar) + " av dem som delar" },
+        { etikett: "JA TILL ERBJUDANDEN", varde: T(e.erbjudanden), sub: pct(e.erbjudanden, e.delar) + " av dem som delar" }
+      ]);
+      var per = d.val_per_dag || [], idx = {}; per.forEach(function (x) { idx[x.dag] = x; });
+      var lista = []; for (var i = 29; i >= 0; i--) { var t = new Date(d.idag + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - i); lista.push(t.toISOString().slice(0, 10)); }
+      var s = function (k) { return lista.map(function (dd) { return (idx[dd] || {})[k] || 0; }); };
+      var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+      var al = s("alltid"), na = s("nar"), ne = s("nekad");
+      HVS.kurva($("kurva"), lista, [
+        { namn: "Alltid", varden: al, farg: "#1FB25A", summa: sum(al) },
+        { namn: "Medan appen används", varden: na, farg: "#FFC94A", summa: sum(na) },
+        { namn: "Nej", varden: ne, farg: "#6F7C83", streckad: true, summa: sum(ne) }
+      ], { etikett: "Platsvalen per dag" });
+      var tot = (nu.alltid || 0) + (nu.nar || 0) + (nu.nekad || 0);
+      $("plats-under").textContent = T(tot) + " val i perioden, jämfört med perioden innan.";
+      HVS.stapelrader($("plats"), [["Alltid", "alltid"], ["Medan appen används", "nar"], ["Nej", "nekad"]].map(function (x, i) {
+        return { namn: x[0], sub: HVS.andring(nu[x[1]] || 0, fore[x[1]] || 0)[0], antal: nu[x[1]] || 0, text: T(nu[x[1]]) + " · " + pct(nu[x[1]] || 0, tot), gul: i === 2 };
+      }), { max: Math.max(1, tot) });
+      var nt = (nu.notiser_pa || 0) + (nu.notiser_nekad || 0);
+      HVS.stapelrader($("notiser"), [{ namn: "Notiser på", antal: nu.notiser_pa || 0, text: T(nu.notiser_pa) + " · " + pct(nu.notiser_pa || 0, nt) },
+        { namn: "Nej till notiser", antal: nu.notiser_nekad || 0, text: T(nu.notiser_nekad) + " · " + pct(nu.notiser_nekad || 0, nt), gul: true }], { max: Math.max(1, nt) });
+    }, function () { $("undertext").textContent = "Samtyckena gick inte att hämta just nu."; });
+  }
+  HVS.period($("period"), function (d) { dagar = d; ladda(); });
+  HV.sida("statistik", ladda);
+})();
+</script>
+</body>
+</html>
