@@ -672,7 +672,7 @@
     try { localStorage.setItem("hv-statflik", namn); } catch (e) {}
   }
   document.querySelectorAll("nav.flikar button").forEach(function (b) { b.addEventListener("click", function () { visaFlik(b.dataset.flik); }); });
-  // Menyn pekar på en del i taget (?vy=sajten, annonser, tidningar; Halkvakt DECISIONS #1061): då visas bara den delen, utan flikar
+  // Menyn pekar på en del i taget (?vy=sajten, annonser, tidningar; Halkvakt DECISIONS #1065): då visas bara den delen, utan flikar
   // och med allt utfällt. Utan ?vy= är sidan som förut.
   var VY = { sajten: "Webb och sök", annonser: "Annonser", tidningar: "Tidningar", appen: "Appen", dygn: "Dygn för dygn" };
   var vy = new URLSearchParams(location.search).get("vy");

@@ -7,7 +7,7 @@
   var API = SB + "/functions/v1/admin";
   var LAGER = "hv-admin";
   var MENY = [["statistik", "Statistik"], ["olyckor", "Olyckor"], ["social", "Sociala medier"], ["mallar", "Mallar och rutiner"], ["projekt", "Bygget"], ["prioriteringar", "Projektkartan"], ["utbyggnad", "Förslag utbyggnad"], ["anvandare", "Användare"], ["claude", "Claude"]];
-  // The sidebar groups the pages by job (Halkvakt DECISIONS #1060, #1061): [href, label, menu choice, icon]. A page shows when the
+  // The sidebar groups the pages by job (Halkvakt DECISIONS #1060, #1065): [href, label, menu choice, icon]. A page shows when the
   // user has its menu choice; "" is the overview, which every signed-in user sees.
   var GRUPPER = [
     ["LÄGET", [["./", "Översikt", "", "grid"], ["motorn", "Motorn", "statistik", "cpu"], ["varningar", "Varningar", "statistik", "tri"], ["olyckor", "Olyckor", "olyckor", "olycka"]]],

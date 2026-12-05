@@ -1,4 +1,4 @@
-// Shared drawing for the admin pages (Halkvakt DECISIONS #1060, #1061): numbers, rows, the period switch and charts that show
+// Shared drawing for the admin pages (Halkvakt DECISIONS #1060, #1065): numbers, rows, the period switch and charts that show
 // their numbers (axis values, the latest and highest value, and every day's value on hover or tap).
 var HVS = (function () {
   var MAN = ["JAN", "FEB", "MAR", "APR", "MAJ", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEC"];
