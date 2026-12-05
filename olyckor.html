@@ -8,6 +8,7 @@
 <title>Olyckor · Halkvakt admin</title>
 <link rel="icon" href="favicon.png">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
 <style>
   :root { --mark:#080B0D; --panel:#0F1518; --upp:#1A2327; --kant:#1E282D; --skilje:#253036; --text:#E9EFF2; --text2:#A9B5BB; --dampad:#8FA0A9; --dampad2:#6F7C83;
     --gul:#FFC94A; --gul2:rgba(255,201,74,.28); --gron:#1FB25A;
@@ -151,13 +152,6 @@
   .of-fall[open] summary::after { content:"Dölj ▴"; }
   .of-fall[open] summary { margin-bottom:10px; }
   .lapp.las { background:rgba(255,138,122,.16); color:#FF8A7A; }
-  /* The shared admin menu (same rules as assets/admin.css; this page keeps its own styles). */
-  #hv-meny { display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-bottom:22px; padding:4px; background:var(--panel); border:1px solid var(--kant); border-radius:28px; }
-  #hv-meny a { color:var(--text2); text-decoration:none; font:500 15px var(--sans); padding:10px 14px; border-radius:24px; min-height:44px; display:flex; align-items:center; }
-  #hv-meny a[aria-current="page"] { background:var(--upp); color:var(--text); }
-  #hv-meny .vem { margin-left:auto; display:flex; align-items:center; gap:8px; padding-right:6px; }
-  #hv-meny button { background:none; border:1px solid var(--kant); color:var(--text2); border-radius:20px; padding:8px 12px; font:12px var(--mono); cursor:pointer; min-height:36px; }
-  @media (max-width:620px) { #hv-meny { border-radius:18px; } #hv-meny .vem .meta { display:none; } #hv-meny a { padding:10px 10px; font-size:14px; } }
   /* Undermenyn (samma regler som assets/admin.css): olycksfacit och uppföljningen (Halkvakt DECISIONS #973, #990). */
   .undermeny { display:flex; gap:4px; margin:0 0 18px; border-bottom:1px solid var(--kant); }
   .undermeny a { color:var(--text2); text-decoration:none; font:500 14px var(--sans); padding:10px 12px; min-height:44px; display:flex; align-items:center; border-bottom:2px solid transparent; margin-bottom:-1px; }

@@ -1,0 +1,33 @@
+/* The shared admin menu, loaded by every page (also statistik.html and olyckor.html, which keep their own styles). */
+/* The menu: a sidebar grouped by job (Halkvakt DECISIONS #1060). Only the choices the signed-in user has are drawn. On a phone it
+   becomes a bar at the top that scrolls sideways. */
+body.med-meny { padding-left:248px; }
+body.med-meny .wrap { max-width:1280px; margin:0 auto; padding:28px 32px 64px; }
+#hv-meny { position:fixed; top:0; left:0; bottom:0; width:248px; overflow-y:auto; display:flex; flex-direction:column; gap:18px; padding:22px 14px;
+  background:var(--panel); border-right:1px solid var(--kant); z-index:5; }
+#hv-meny:empty { display:none; }
+#hv-meny .logga { display:flex; align-items:center; gap:10px; padding:2px 8px 6px; text-decoration:none; color:var(--text); }
+#hv-meny .logga .tri { width:22px; height:22px; flex:none; }
+#hv-meny .logga .tri .m { fill:var(--gul); stroke:var(--gul); stroke-width:2.5; stroke-linejoin:round; }
+#hv-meny .logga .tri .u { fill:var(--panel); }
+#hv-meny .logga b { font:600 15px var(--mono); letter-spacing:.12em; }
+#hv-meny .logga span { margin-left:auto; font:500 10px var(--mono); letter-spacing:.14em; color:var(--dampad); border:1px solid var(--skilje); border-radius:8px; padding:2px 6px; }
+#hv-meny .grupp { display:flex; flex-direction:column; gap:2px; }
+#hv-meny .grupprubrik { font:500 11px var(--mono); letter-spacing:.14em; color:var(--dampad); padding:0 10px 6px; }
+#hv-meny .grupp a { display:flex; align-items:center; gap:10px; color:var(--text2); text-decoration:none; font:500 15px var(--sans); padding:8px 10px; border-radius:10px; min-height:40px; }
+#hv-meny .grupp a svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#hv-meny .grupp a:hover { color:var(--text); }
+#hv-meny .grupp a[aria-current="page"] { background:var(--upp); color:var(--text); }
+#hv-meny .vem { margin-top:auto; display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:14px 8px 0; border-top:1px dashed var(--skilje); }
+#hv-meny .vem .meta { overflow-wrap:anywhere; }
+#hv-meny button { background:none; border:1px solid var(--kant); color:var(--text2); border-radius:20px; padding:8px 12px; font:12px var(--mono); cursor:pointer; min-height:36px; }
+@media (max-width:860px) {
+  body.med-meny { padding-left:0; }
+  body.med-meny .wrap { padding:16px 16px 64px; }
+  #hv-meny { position:static; width:auto; flex-direction:row; align-items:center; overflow-x:auto; gap:6px; padding:8px; margin:-16px -16px 18px; border-right:0; border-bottom:1px solid var(--kant); }
+  #hv-meny .logga span, #hv-meny .grupprubrik, #hv-meny .vem .meta { display:none; }
+  #hv-meny .grupp { flex-direction:row; }
+  #hv-meny .grupp a { white-space:nowrap; }
+  #hv-meny .vem { margin:0 0 0 auto; padding:0; border:0; }
+}
+
