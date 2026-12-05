@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Claude · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<div class="wrap">
+  <!-- Godkännandet: hit skickar Claude personen när kopplingen läggs in (Halkvakt DECISIONS #1060, OAuth med PKCE). -->
+  <form id="in" class="smal" hidden>
+    <h1><b>HALKVAKT</b>Logga in för att koppla Claude</h1>
+    <label for="epost">E-post</label>
+    <input id="epost" type="email" autocomplete="username" required>
+    <label for="losen">Lösenord</label>
+    <input id="losen" type="password" autocomplete="current-password" required>
+    <button class="gul" type="submit">Logga in</button>
+    <div class="fel" id="infel" role="alert"></div>
+  </form>
+
+  <div id="godkann" class="smal" style="max-width:460px" hidden>
+    <h1><b>HALKVAKT</b>Koppla Claude till admin</h1>
+    <div class="ruta">
+      <p style="margin:0 0 10px"><b id="g-klient">Claude</b> vill koppla in sig som <b id="g-vem"></b>.</p>
+      <p class="ingress" style="margin:0 0 10px">Claude får läsa och ändra samma delar som du: <span id="g-delar"></span>. Ändringar loggas med ditt namn. Claude kan inte skicka notiser eller ta bort något.</p>
+      <p class="meta" style="margin:0">Du skickas sedan tillbaka till <span id="g-till"></span>.</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="gul" type="button" id="g-ja">Godkänn</button>
+      <button class="liten" type="button" id="g-nej" style="margin-top:14px">Avbryt</button>
+    </div>
+    <div class="fel" id="g-fel" role="alert"></div>
+  </div>
+
+  <!-- Sidan Claude i menyn: hur kopplingen läggs in, och vilka kopplingar som är aktiva. -->
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <div id="hv-innehall" hidden>
+    <div class="sidhuvud"><div><h1>Claude</h1><p>Fråga och ändra i adminpanelen direkt från Claude.</p></div></div>
+    <div class="falt">
+      <section class="panel" style="flex:2 1 420px">
+        <h2 class="stor">Så kopplar du in Claude</h2>
+        <p class="under">En gång per person. Claude får samma delar som du har här, och inget mer.</p>
+        <div class="kvitto"><span class="etikett">1</span><span>Lägg till en anpassad koppling (custom connector) i Claude med adressen nedan.</span></div>
+        <div class="kvitto" style="flex-wrap:wrap"><span class="etikett">ADRESS</span><code id="adress" style="font:13px var(--mono);overflow-wrap:anywhere;flex:1 1 260px"></code><button class="liten" type="button" id="kopiera">Kopiera</button></div>
+        <div class="kvitto"><span class="etikett">2</span><span>Tryck Anslut. Du kommer hit, loggar in och godkänner.</span></div>
+        <div class="kvitto"><span class="etikett">3</span><span>Fråga till exempel: "Vad är läget för Halkvakt i dag?" eller "Flytta CarPlay-kortet till Klart".</span></div>
+      </section>
+      <section class="panel" style="flex:1 1 300px">
+        <h2 class="stor">Dina kopplingar</h2>
+        <p class="under">Claude-kopplingar som kan logga in som du.</p>
+        <div id="kopplingar"></div>
+        <button class="liten rod" type="button" id="bort" style="margin-top:12px" hidden>Koppla bort alla</button>
+        <div class="klart" id="bort-ok" role="status"></div>
+      </section>
+    </div>
+    <section class="panel">
+      <h2 class="stor">Vad Claude kan göra</h2>
+      <div class="kvitto"><span class="etikett" style="width:120px">STATISTIK</span><span>Läget (översikten), förarna per kommun och de skickade notiserna.</span></div>
+      <div class="kvitto"><span class="etikett" style="width:120px">PROJEKTKARTAN</span><span>Läsa tavlan, skapa kort och ändra eller flytta dem.</span></div>
+      <div class="kvitto"><span class="etikett" style="width:120px">ALDRIG</span><span>Skicka notiser, ta bort något, ändra användare eller se en enskild förare.</span></div>
+    </section>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MCP = "https://xmpfztykhyvhmrzsnjrc.supabase.co/functions/v1/admin-mcp";
+  var NAMN = { statistik: "Statistik", prioriteringar: "Projektkartan", social: "Sociala medier", mallar: "Mallar", olyckor: "Olyckor", utbyggnad: "Förslag utbyggnad", anvandare: "Användare" };
+  var VERKTYG = ["statistik", "prioriteringar"];   // the parts admin-mcp has tools for
+  var q = new URLSearchParams(location.search);
+  var godkannande = q.get("response_type") === "code" && q.get("client_id") && q.get("redirect_uri");
+
+  function medNyckel(vag, init) {
+    return HV.nyckel().then(function (t) {
+      if (!t) throw Object.assign(new Error("inte inloggad"), { status: 401 });
+      init = init || {}; init.headers = Object.assign({ Authorization: "Bearer " + t, "Content-Type": "application/json" }, init.headers || {});
+      return fetch(MCP + vag, init);
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw Object.assign(new Error(d.fel || "fel"), { status: r.status }); return d; }); });
+  }
+
+  function visaGodkannande() {
+    $("in").hidden = true;
+    // Read who is signed in without HV.api, which would send a stale session to the start page and lose Claude's parameters.
+    Promise.all([
+      HV.nyckel().then(function (t) {
+        if (!t) throw new Error();
+        return fetch(HV.API + "?del=jag", { headers: { Authorization: "Bearer " + t }, cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); });
+      }),
+      fetch(MCP + "/klient?client_id=" + encodeURIComponent(q.get("client_id"))).then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+    ]).then(function (r) {
+      var jag = r[0], k = r[1];
+      var till; try { till = new URL(q.get("redirect_uri")); } catch (e) { till = null; }
+      if (!till || k.omdirigering.indexOf(till.host) < 0) { $("g-fel").textContent = "Kopplingen har en okänd återvändsadress och kan inte godkännas."; $("godkann").hidden = false; $("g-ja").disabled = true; return; }
+      $("g-klient").textContent = k.namn || "Claude";
+      $("g-vem").textContent = jag.epost;
+      var delar = VERKTYG.filter(function (v) { return jag.menyval.indexOf(v) >= 0; }).map(function (v) { return NAMN[v]; });
+      $("g-delar").textContent = delar.length ? delar.join(" och ") : "inga än (be Axel om behörighet)";
+      $("g-till").textContent = till.host;
+      $("godkann").hidden = false;
+      $("g-nej").onclick = function () {
+        till.searchParams.set("error", "access_denied"); if (q.get("state")) till.searchParams.set("state", q.get("state"));
+        location.replace(till.toString());
+      };
+      $("g-ja").onclick = function () {
+        $("g-ja").disabled = true; $("g-fel").textContent = "";
+        medNyckel("/godkann", { method: "POST", body: JSON.stringify({
+          client_id: q.get("client_id"), redirect_uri: q.get("redirect_uri"), state: q.get("state") || "",
+          code_challenge: q.get("code_challenge") || "", code_challenge_method: q.get("code_challenge_method") || ""
+        }) }).then(function (d) { location.replace(d.till); }, function (f) { $("g-ja").disabled = false; $("g-fel").textContent = "Det gick inte: " + f.message + "."; });
+      };
+    }).catch(function () { $("godkann").hidden = false; $("g-ja").disabled = true; $("g-fel").textContent = "Kopplingen gick inte att läsa. Börja om från Claude."; });
+  }
+
+  if (godkannande) {
+    $("in").addEventListener("submit", function (e) {
+      e.preventDefault(); $("infel").textContent = "";
+      HV.loggaIn($("epost").value.trim(), $("losen").value).then(visaGodkannande, function (f) {
+        $("infel").textContent = f.status === 400 ? "Fel e-post eller lösenord." : "Det gick inte att logga in just nu.";
+      });
+    });
+    HV.nyckel().then(function (t) { if (t) visaGodkannande(); else $("in").hidden = false; });
+    return;
+  }
+
+  $("adress").textContent = MCP;
+  $("kopiera").addEventListener("click", function () { navigator.clipboard.writeText(MCP).then(function () { $("kopiera").textContent = "Kopierad"; }); });
+  function laddaKopplingar() {
+    return medNyckel("/kopplingar", { method: "GET" }).then(function (l) {
+      var n = $("kopplingar"); n.textContent = "";
+      if (!l.length) { var p = document.createElement("p"); p.className = "under"; p.textContent = "Inga aktiva kopplingar."; n.appendChild(p); $("bort").hidden = true; return; }
+      l.forEach(function (x) {
+        var r = document.createElement("div"); r.className = "kvitto";
+        var a = document.createElement("span"); a.textContent = x.namn;
+        var b = document.createElement("span"); b.className = "h meta";
+        b.textContent = "senast " + new Date(x.senast).toLocaleString("sv-SE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        r.appendChild(a); r.appendChild(b); n.appendChild(r);
+      });
+      $("bort").hidden = false;
+    }, function () { $("kopplingar").textContent = "Kopplingarna gick inte att hämta just nu."; });
+  }
+  $("bort").addEventListener("click", function () {
+    if (!confirm("Koppla bort alla Claude-kopplingar som loggar in som du? De måste godkännas igen för att fungera.")) return;
+    medNyckel("/kopplingar", { method: "POST", body: "{}" }).then(function () { $("bort-ok").textContent = "Bortkopplat."; return laddaKopplingar(); });
+  });
+  HV.sida("claude", laddaKopplingar);
+})();
+</script>
+</body>
+</html>

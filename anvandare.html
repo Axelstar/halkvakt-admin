@@ -8,6 +8,7 @@
 <title>Användare · Halkvakt admin</title>
 <link rel="icon" href="favicon.png">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
 <link rel="stylesheet" href="assets/admin.css">
 </head>
 <body>
@@ -39,6 +40,7 @@
   function kryss(till, valda, namn) {
     till.textContent = "";
     HV.MENY.forEach(function (m) {
+      if (m[0] === "claude") return;   // every signed-in user has the Claude page; it shows only their own connections
       var l = document.createElement("label"), i = document.createElement("input");
       i.type = "checkbox"; i.value = m[0]; i.name = namn; i.checked = valda.indexOf(m[0]) >= 0;
       l.appendChild(i); l.appendChild(document.createTextNode(m[1])); till.appendChild(l);

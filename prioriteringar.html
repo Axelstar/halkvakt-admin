@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Prioriteringar · Halkvakt admin</title>
+<title>Projektkartan · Halkvakt admin</title>
 <link rel="icon" href="favicon.png">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
 <link rel="stylesheet" href="assets/admin.css">
 </head>
 <body>
@@ -15,13 +16,122 @@
   <nav id="hv-meny" aria-label="Meny"></nav>
   <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
   <div id="hv-innehall" hidden>
-    <h1><b>HALKVAKT</b>Prioriteringar</h1>
-    <p class="ingress">Sidan är tom tills innehållet är bestämt.</p>
+    <div class="sidhuvud">
+      <div><h1>Projektkartan</h1><p>Vad teamet gör nu, vad som kommer sedan och vem som äger det. Dra ett kort till en annan kolumn, eller tryck på det för att ändra.</p></div>
+      <div class="hoger">
+        <select id="filter" aria-label="Visa kort för" style="width:auto"><option value="">Alla i teamet</option></select>
+        <button class="gul" type="button" id="nytt" style="margin:0">Nytt kort</button>
+      </div>
+    </div>
+    <section class="tavla" id="tavla" aria-label="Tavlan"></section>
+    <p class="meta" id="status" style="margin-top:14px"></p>
+    <p class="ingress" style="margin-top:18px">Byggets egen karta, med varje del och dess bevis, finns under <a href="projekt">Bygget</a>. Korten här kan också läsas och flyttas från Claude genom kopplingen under <a href="claude">Claude</a>.</p>
   </div>
 </div>
+
+<dialog id="ruta" aria-labelledby="rutarubrik">
+  <form method="dialog" id="formular">
+    <h2 class="stor" id="rutarubrik" style="font:600 22px var(--sans);color:var(--text);text-transform:none;letter-spacing:-.01em">Nytt kort</h2>
+    <label for="f-rubrik">Rubrik</label><input id="f-rubrik" type="text" maxlength="120" required>
+    <label for="f-text">Beskrivning</label><textarea id="f-text" maxlength="2000"></textarea>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <div style="flex:1 1 140px"><label for="f-kolumn">Kolumn</label><select id="f-kolumn"><option value="nu">Nu</option><option value="nasta">Nästa</option><option value="sedan">Sedan</option><option value="klart">Klart</option></select></div>
+      <div style="flex:1 1 140px"><label for="f-omrade">Område</label><input id="f-omrade" type="text" maxlength="30" placeholder="APPEN, WEBB, DATA…"></div>
+      <div style="flex:1 1 140px"><label for="f-agare">Ägare</label><input id="f-agare" type="text" maxlength="40" placeholder="Axel, Bengt, Malin…"></div>
+    </div>
+    <div class="fel" id="f-fel" role="alert"></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="gul" type="submit" id="f-spara">Spara</button>
+      <button class="liten" type="button" id="f-avbryt" style="margin-top:14px">Avbryt</button>
+      <button class="liten rod" type="button" id="f-tabort" style="margin:14px 0 0 auto" hidden>Ta bort</button>
+    </div>
+  </form>
+</dialog>
+
 <script src="assets/admin.js"></script>
 <script>
-HV.sida("prioriteringar");
+(function () {
+  // Teamets tavla (Halkvakt sql/159, DECISIONS #1060). Delen kort i admin-funktionen läser och skriver; varje ändring loggas.
+  var $ = function (id) { return document.getElementById(id); };
+  var KOL = [["nu", "NU", "var(--gul)"], ["nasta", "NÄSTA", "var(--text)"], ["sedan", "SEDAN", "var(--dampad2)"], ["klart", "KLART", "var(--gron)"]];
+  var kort = [], redigerar = null, dras = null;
+  function el(tag, klass, text) { var e = document.createElement(tag); if (klass) e.className = klass; if (text != null) e.textContent = text; return e; }
+  function initialer(s) { return (s || "").trim().slice(0, 2).toUpperCase(); }
+
+  function rita() {
+    var f = $("filter").value, t = $("tavla"); t.textContent = "";
+    KOL.forEach(function (k) {
+      var ks = kort.filter(function (x) { return x.kolumn === k[0] && (!f || x.agare === f); });
+      var kol = el("div", "kolumn"); kol.dataset.kolumn = k[0];
+      var h = el("header"); var p = el("span", "prick"); p.style.background = k[2]; h.appendChild(p);
+      h.appendChild(el("span", "etikett", k[1])); h.appendChild(el("span", "n", String(ks.length))); kol.appendChild(h);
+      ks.forEach(function (x) {
+        var b = el("button", "lapp"); b.type = "button"; b.draggable = true;
+        b.appendChild(el("b", "", x.rubrik));
+        if (x.text) b.appendChild(el("p", "", x.text));
+        var fot = el("div", "fot");
+        if (x.omrade) fot.appendChild(el("span", "omr", x.omrade.toUpperCase()));
+        if (x.agare) { var v = el("span", "vem", initialer(x.agare)); v.title = x.agare; fot.appendChild(v); }
+        b.appendChild(fot);
+        b.addEventListener("click", function () { oppna(x); });
+        b.addEventListener("dragstart", function (e) { dras = x; e.dataTransfer.effectAllowed = "move"; });
+        kol.appendChild(b);
+      });
+      kol.addEventListener("dragover", function (e) { if (dras) { e.preventDefault(); kol.classList.add("over"); } });
+      kol.addEventListener("dragleave", function () { kol.classList.remove("over"); });
+      kol.addEventListener("drop", function (e) {
+        e.preventDefault(); kol.classList.remove("over");
+        var x = dras; dras = null;
+        if (!x || x.kolumn === k[0]) return;
+        var gammal = x.kolumn; x.kolumn = k[0]; rita();
+        HV.api("kort", null, { gor: "andra", id: x.id, kolumn: k[0] }).then(ladda, function (f) { x.kolumn = gammal; rita(); $("status").textContent = "Kortet gick inte att flytta: " + f.message; });
+      });
+      t.appendChild(kol);
+    });
+  }
+
+  function fyllFilter() {
+    var f = $("filter"), val = f.value, agare = [];
+    kort.forEach(function (x) { if (x.agare && agare.indexOf(x.agare) < 0) agare.push(x.agare); });
+    f.length = 1; agare.sort().forEach(function (a) { var o = el("option", "", a); o.value = a; f.appendChild(o); });
+    f.value = agare.indexOf(val) >= 0 ? val : "";
+  }
+
+  function ladda() {
+    return HV.api("kort").then(function (k) {
+      kort = k; fyllFilter(); rita();
+      var senast = k.reduce(function (a, x) { return !a || x.andrad > a.andrad ? x : a; }, null);
+      $("status").textContent = senast ? "Senast ändrat " + new Date(senast.andrad).toLocaleString("sv-SE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " av " + senast.andrad_av + "." : "Tavlan är tom. Lägg till det första kortet.";
+    }, function () { $("status").textContent = "Tavlan gick inte att hämta just nu."; });
+  }
+
+  function oppna(x) {
+    redigerar = x || null;
+    $("rutarubrik").textContent = x ? "Ändra kortet" : "Nytt kort";
+    $("f-rubrik").value = x ? x.rubrik : ""; $("f-text").value = x ? x.text : "";
+    $("f-kolumn").value = x ? x.kolumn : "nasta"; $("f-omrade").value = x ? x.omrade : ""; $("f-agare").value = x ? x.agare : "";
+    $("f-tabort").hidden = !x; $("f-fel").textContent = "";
+    $("ruta").showModal();
+  }
+
+  $("nytt").addEventListener("click", function () { oppna(null); });
+  $("f-avbryt").addEventListener("click", function () { $("ruta").close(); });
+  $("filter").addEventListener("change", rita);
+  $("formular").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var falt = { rubrik: $("f-rubrik").value, text: $("f-text").value, kolumn: $("f-kolumn").value, omrade: $("f-omrade").value, agare: $("f-agare").value };
+    falt.gor = redigerar ? "andra" : "skapa"; if (redigerar) falt.id = redigerar.id;
+    $("f-spara").disabled = true;
+    HV.api("kort", null, falt).then(function () { $("ruta").close(); return ladda(); }, function (f) { $("f-fel").textContent = f.message; })
+      .then(function () { $("f-spara").disabled = false; });
+  });
+  $("f-tabort").addEventListener("click", function () {
+    if (!redigerar || !confirm("Ta bort kortet ”" + redigerar.rubrik + "”? Det går inte att ångra.")) return;
+    HV.api("kort", null, { gor: "tabort", id: redigerar.id }).then(function () { $("ruta").close(); return ladda(); }, function (f) { $("f-fel").textContent = f.message; });
+  });
+
+  HV.sida("prioriteringar", ladda);
+})();
 </script>
 </body>
 </html>

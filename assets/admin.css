@@ -15,13 +15,56 @@ h2 { font:600 11px var(--mono); color:var(--dampad); text-transform:uppercase; l
 .fel { color:var(--rod); font-size:13px; margin-top:8px; min-height:18px; }
 .klart { color:var(--gron); font-size:13px; margin-top:8px; min-height:18px; }
 
-/* The menu. Only the choices the signed-in user has are drawn. */
-#hv-meny { display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-bottom:22px; padding:4px; background:var(--panel); border:1px solid var(--kant); border-radius:28px; }
-#hv-meny a { color:var(--text2); text-decoration:none; font:500 15px var(--sans); padding:10px 14px; border-radius:24px; min-height:44px; display:flex; align-items:center; }
-#hv-meny a[aria-current="page"] { background:var(--upp); color:var(--text); }
-#hv-meny .vem { margin-left:auto; display:flex; align-items:center; gap:8px; padding-right:6px; }
-#hv-meny button { background:none; border:1px solid var(--kant); color:var(--text2); border-radius:20px; padding:8px 12px; font:12px var(--mono); cursor:pointer; min-height:36px; }
-@media (max-width:620px) { #hv-meny { border-radius:18px; } #hv-meny .vem .meta { display:none; } #hv-meny a { padding:10px 10px; font-size:14px; } }
+/* The overview and the board (Halkvakt DECISIONS #1060). */
+.sidhuvud { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 24px; margin-bottom:20px; }
+.sidhuvud h1 { margin:0; font-size:32px; }
+.sidhuvud p { margin:6px 0 0; color:var(--text2); }
+.sidhuvud .hoger { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.etikett { font:500 11px var(--mono); letter-spacing:.14em; color:var(--dampad); text-transform:uppercase; }
+.val { display:flex; background:var(--panel); border:1px solid var(--kant); border-radius:999px; padding:3px; }
+.val button { background:none; border:0; color:var(--text2); font:500 12px var(--mono); letter-spacing:.1em; border-radius:999px; padding:7px 12px; cursor:pointer; min-height:32px; }
+.val button[aria-pressed="true"] { background:var(--upp); color:var(--text); font-weight:600; }
+.rad-n { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+.nyckeltal { flex:1 1 190px; background:var(--panel); border:1px solid var(--kant); border-radius:18px; padding:18px 20px; display:flex; flex-direction:column; gap:8px; }
+.nyckeltal .stort { font:600 34px/1.1 var(--mono); }
+.nyckeltal .sub { font-size:13px; color:var(--dampad); }
+.nyckeltal .upp { font:600 13px var(--mono); color:var(--gron); }
+.nyckeltal .ner { font:600 13px var(--mono); color:var(--gul); }
+.nyckeltal .lika { font:600 13px var(--mono); color:var(--text2); }
+.falt { display:flex; flex-wrap:wrap; gap:16px; margin-bottom:16px; align-items:flex-start; }
+.panel { background:var(--panel); border:1px solid var(--kant); border-radius:18px; padding:20px 24px; min-width:0; }
+.panel h2.stor { font:600 22px var(--sans); letter-spacing:-.01em; color:var(--text); text-transform:none; margin:0 0 4px; }
+.panel a, .ingress a, .sidhuvud a { color:var(--gul); }
+.panel .under { font-size:13px; color:var(--text2); margin:0 0 10px; }
+.kvitto { display:flex; align-items:center; gap:12px; min-height:48px; border-bottom:1px dashed var(--skilje); padding:8px 0; }
+.kvitto:last-child { border-bottom:0; }
+.kvitto .namn { flex:0 1 46%; min-width:0; }
+.kvitto .h { margin-left:auto; font:600 14px var(--mono); white-space:nowrap; }
+.stapel { flex:1; height:6px; background:var(--upp); border-radius:999px; min-width:40px; }
+.stapel i { display:block; height:6px; border-radius:999px; background:var(--text); }
+.stapel.gul i { background:var(--gul); }
+.diagram svg { width:100%; height:220px; display:block; }
+.forklaring-rad { display:flex; gap:18px; flex-wrap:wrap; font-size:13px; color:var(--text2); margin:4px 0 10px; }
+.forklaring-rad span { display:flex; align-items:center; gap:6px; }
+.prick { width:7px; height:7px; border-radius:999px; flex:none; display:inline-block; }
+
+.tavla { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; }
+.kolumn { flex:1 1 230px; min-width:0; background:var(--panel); border:1px solid var(--kant); border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.kolumn.over { border-color:var(--gul); }
+.kolumn header { display:flex; align-items:center; gap:8px; padding:2px 4px 2px; }
+.kolumn header .n { margin-left:auto; font:12px var(--mono); color:var(--dampad); }
+.lapp { background:var(--upp); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:8px; cursor:grab; border:1px solid transparent; text-align:left; color:var(--text); font:inherit; width:100%; }
+.lapp:hover { border-color:var(--skilje); }
+.lapp b { font:600 15px/1.3 var(--sans); }
+.lapp p { margin:0; font-size:13px; color:var(--text2); white-space:pre-line; }
+.lapp .fot { display:flex; align-items:center; gap:6px; }
+.lapp .omr { font:500 11px var(--mono); letter-spacing:.1em; color:var(--dampad); border:1px solid var(--skilje); border-radius:8px; padding:1px 6px; }
+.lapp .vem { margin-left:auto; font:600 11px var(--mono); color:var(--text2); }
+dialog { background:var(--panel); color:var(--text); border:1px solid var(--skilje); border-radius:18px; padding:22px 24px; width:min(520px, 92vw); }
+dialog::backdrop { background:rgba(8,11,13,.7); }
+textarea, select { width:100%; padding:10px 12px; background:var(--mark); color:var(--text); border:1px solid var(--kant); border-radius:8px; font:15px var(--sans); }
+textarea { min-height:90px; resize:vertical; }
+select { min-height:44px; }
 
 label { display:block; font:12px var(--mono); color:var(--dampad); margin:12px 0 4px; }
 input[type=email], input[type=password], input[type=text] { width:100%; padding:10px 12px; background:var(--mark); color:var(--text); border:1px solid var(--kant); border-radius:8px; font:15px var(--sans); min-height:44px; }
