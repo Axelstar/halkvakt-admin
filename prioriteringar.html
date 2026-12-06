@@ -17,7 +17,7 @@
   <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
   <div id="hv-innehall" hidden>
     <div class="sidhuvud">
-      <div><h1>Projektkartan</h1><p>Vad teamet gör nu, vad som kommer sedan och vem som äger det. Dra ett kort till en annan kolumn, eller tryck på det för att ändra.</p></div>
+      <div><h1>Projektkartan</h1><p>Vad teamet gör nu, vad som kommer sedan och vem som äger det. Dra ett kort till en annan kolumn, eller tryck på det för att läsa hela. Varje kort har en egen länk att skicka i teamet.</p></div>
       <div class="hoger">
         <select id="filter" aria-label="Visa kort för" style="width:auto"><option value="">Alla i teamet</option></select>
         <button class="gul" type="button" id="nytt" style="margin:0">Nytt kort</button>
@@ -29,11 +29,24 @@
   </div>
 </div>
 
+<dialog id="las" aria-labelledby="las-rubrik" class="las">
+  <p class="meta" id="las-meta"></p>
+  <h2 id="las-rubrik"></h2>
+  <div id="las-text" class="las-text"></div>
+  <div class="fel" id="las-fel" role="status"></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <button class="gul" type="button" id="las-lank">Kopiera länken</button>
+    <button class="liten" type="button" id="las-andra" style="margin-top:14px">Ändra</button>
+    <button class="liten" type="button" id="las-stang" style="margin:14px 0 0 auto">Stäng</button>
+  </div>
+</dialog>
+
 <dialog id="ruta" aria-labelledby="rutarubrik">
   <form method="dialog" id="formular">
     <h2 class="stor" id="rutarubrik" style="font:600 22px var(--sans);color:var(--text);text-transform:none;letter-spacing:-.01em">Nytt kort</h2>
     <label for="f-rubrik">Rubrik</label><input id="f-rubrik" type="text" maxlength="120" required>
-    <label for="f-text">Beskrivning</label><textarea id="f-text" maxlength="2000"></textarea>
+    <label for="f-text">Beskrivning</label><textarea id="f-text" maxlength="2000" rows="12"></textarea>
+    <p class="meta" style="margin:4px 0 0">Första stycket visas på tavlan. Lämna en tom rad efter det.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <div style="flex:1 1 140px"><label for="f-kolumn">Kolumn</label><select id="f-kolumn"><option value="nu">Nu</option><option value="nasta">Nästa</option><option value="sedan">Sedan</option><option value="klart">Klart</option></select></div>
       <div style="flex:1 1 140px"><label for="f-omrade">Område</label><input id="f-omrade" type="text" maxlength="30" placeholder="APPEN, WEBB, DATA…"></div>
@@ -56,6 +69,23 @@
   var KOL = [["nu", "NU", "var(--gul)"], ["nasta", "NÄSTA", "var(--text)"], ["sedan", "SEDAN", "var(--dampad2)"], ["klart", "KLART", "var(--gron)"]];
   var kort = [], redigerar = null, dras = null;
   function el(tag, klass, text) { var e = document.createElement(tag); if (klass) e.className = klass; if (text != null) e.textContent = text; return e; }
+  // Tavlan visar rubriken och första stycket; hela texten läses i rutan Las (Axel 6/12).
+  function intro(t) { return t.split(/\n\s*\n/)[0].trim(); }
+  var KOLNAMN = { nu: "Nu", nasta: "Nästa", sedan: "Sedan", klart: "Klart" };
+  var laser = null;
+  function lank(x) { return location.origin + location.pathname + "#kort-" + x.id; }
+  function las(x) {
+    laser = x;
+    $("las-rubrik").textContent = x.rubrik;
+    $("las-meta").textContent = [KOLNAMN[x.kolumn], x.omrade, x.agare ? "Ägare: " + x.agare : "",
+      "Ändrat " + new Date(x.andrad).toLocaleString("sv-SE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })]
+      .filter(Boolean).join(" · ");
+    var t = $("las-text"); t.textContent = "";
+    (x.text || "").split(/\n\s*\n/).forEach(function (st) { if (st.trim()) t.appendChild(el("p", "", st.trim())); });
+    $("las-fel").textContent = "";
+    if (location.hash !== "#kort-" + x.id) history.replaceState(null, "", "#kort-" + x.id);
+    if (!$("las").open) $("las").showModal();
+  }
   function initialer(s) { return (s || "").trim().slice(0, 2).toUpperCase(); }
 
   function rita() {
@@ -68,12 +98,12 @@
       ks.forEach(function (x) {
         var b = el("button", "lapp"); b.type = "button"; b.draggable = true;
         b.appendChild(el("b", "", x.rubrik));
-        if (x.text) b.appendChild(el("p", "", x.text));
+        if (x.text) b.appendChild(el("p", "intro", intro(x.text)));
         var fot = el("div", "fot");
         if (x.omrade) fot.appendChild(el("span", "omr", x.omrade.toUpperCase()));
         if (x.agare) { var v = el("span", "vem", initialer(x.agare)); v.title = x.agare; fot.appendChild(v); }
         b.appendChild(fot);
-        b.addEventListener("click", function () { oppna(x); });
+        b.addEventListener("click", function () { las(x); });
         b.addEventListener("dragstart", function (e) { dras = x; e.dataTransfer.effectAllowed = "move"; });
         kol.appendChild(b);
       });
@@ -100,6 +130,8 @@
   function ladda() {
     return HV.api("kort").then(function (k) {
       kort = k; fyllFilter(); rita();
+      var m = /^#kort-(\d+)$/.exec(location.hash), d = m && k.filter(function (x) { return String(x.id) === m[1]; })[0];
+      if (d && !$("ruta").open) las(d);
       var senast = k.reduce(function (a, x) { return !a || x.andrad > a.andrad ? x : a; }, null);
       $("status").textContent = senast ? "Senast ändrat " + new Date(senast.andrad).toLocaleString("sv-SE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " av " + senast.andrad_av + "." : "Tavlan är tom. Lägg till det första kortet.";
     }, function () { $("status").textContent = "Tavlan gick inte att hämta just nu."; });
@@ -115,6 +147,15 @@
   }
 
   $("nytt").addEventListener("click", function () { oppna(null); });
+  $("las-stang").addEventListener("click", function () { $("las").close(); });
+  $("las").addEventListener("close", function () { laser = null; history.replaceState(null, "", location.pathname); });
+  $("las-andra").addEventListener("click", function () { var x = laser; $("las").close(); oppna(x); });
+  $("las-lank").addEventListener("click", function () {
+    var u = lank(laser);
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () {
+      $("las-fel").textContent = "Länken är kopierad. Den öppnar kortet för den som är inloggad på admin.";
+    }, function () { $("las-fel").textContent = u; });
+  });
   $("f-avbryt").addEventListener("click", function () { $("ruta").close(); });
   $("filter").addEventListener("change", rita);
   $("formular").addEventListener("submit", function (e) {
