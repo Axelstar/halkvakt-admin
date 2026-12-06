@@ -17,10 +17,18 @@
   <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
   <div id="hv-innehall" hidden>
     <div class="sidhuvud">
-      <div><h1>Notiser</h1><p id="undertext">Notiserna till förarna de senaste 14 dagarna. Kommunvarningarna skickas av sig själva.</p></div>
+      <div><h1>Notiser</h1><p id="undertext">Notiserna till förarna de senaste 14 dagarna. Kommunvarningarna går av sig själva när brytaren står på Skarp.</p></div>
       
     </div>
     <section class="rad-n" id="nyckeltal" aria-label="Nyckeltal"></section>
+    <section class="panel" aria-labelledby="kv-rubrik"><h2 class="stor" id="kv-rubrik">Kommunvarningarna</h2>
+      <p class="under">Två källor: röstens regel (halka eller frysrisk i kommunen, 05.30–08.00 och 14.30–17.00) och SMHI:s varning för blixthalka. Högst en per telefon och dygn, utom när SMHI höjer nivån. <b>Skugga</b> räknar vad som skulle ha gått men skickar inget. <b>Skarp</b> skickar till förarna.</p>
+      <div class="val" role="group" aria-label="Läge" id="kv-lage">
+        <button type="button" data-lage="av">AV</button><button type="button" data-lage="skugga">SKUGGA</button><button type="button" data-lage="skarp">SKARP</button>
+      </div>
+      <p class="meta" id="kv-status"></p>
+      <div style="overflow-x:auto"><table class="tabell" style="min-width:560px"><thead><tr><th>NÄR</th><th>KOMMUN</th><th>KÄLLA</th><th>LÄGE</th><th class="n">TELEFONER</th></tr></thead><tbody id="kv-lista"></tbody></table></div>
+    </section>
     <section class="panel"><h2 class="stor">Skickat</h2><p class="under">Prov till en enda telefon visas inte.</p>
       <div style="overflow-x:auto"><table class="tabell" style="min-width:560px"><thead><tr><th>NÄR</th><th>NOTIS</th><th>MOTTAGARE</th><th class="n">SKICKADE</th><th class="n">FÖLL</th></tr></thead><tbody id="lista"></tbody></table></div></section>
   </div>
@@ -54,7 +62,38 @@
       });
     }, function () { $("undertext").textContent = "Notiserna gick inte att hämta just nu."; });
   }
-  HV.sida("statistik", ladda);
+  // Kommunvarningarnas brytare och de senaste sju dygnens beslut (Halkvakt DECISIONS #1067). Att byta läge kräver menyvalet Användare.
+  var KALLA = { rosten: "Rösten", smhi: "SMHI" };
+  var STATUS = { skugga: "skugga", skickad: "skickad", ingen: "ingen telefon", "förföll": "förföll", ersatt: "ersatt", stoppad: "stoppad", "väntar": "väntar" };
+  function kommunvarning() {
+    return HV.api("kommunvarning").then(function (k) {
+      [].forEach.call($("kv-lage").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.lage === k.lage)); });
+      var r = k.rader || [];
+      var telefoner = r.reduce(function (s, x) { return s + (x.telefoner || 0); }, 0);
+      $("kv-status").textContent = (k.lage === "skarp" ? "Skarp: notiserna går till förarna." : k.lage === "skugga" ? "Skugga: inget skickas." : "Av: jobbet gör ingenting.")
+        + (k.andrad ? " Ändrat " + new Date(k.andrad).toLocaleString("sv-SE", { timeZone: "Europe/Stockholm", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + "." : "")
+        + " Sju dygn: " + T(r.length) + " beslut, " + T(telefoner) + " telefoner.";
+      var l = $("kv-lista"); l.textContent = "";
+      if (!r.length) { var tr0 = el("tr"); var td0 = el("td", "", "Inga beslut de senaste sju dygnen."); td0.colSpan = 5; tr0.appendChild(td0); l.appendChild(tr0); }
+      r.forEach(function (x) {
+        var tr = el("tr");
+        tr.appendChild(el("td", "meta", x.skickad ? new Date(x.skickad).toLocaleString("sv-SE", { timeZone: "Europe/Stockholm", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""));
+        tr.appendChild(el("td", "", (x.rubrik || x.kommun || "").replace(/^.* i /, "")));
+        tr.appendChild(el("td", "", (KALLA[x.kalla] || x.kalla) + " · " + x.ord));
+        tr.appendChild(el("td", "", STATUS[x.status] || x.status));
+        tr.appendChild(el("td", "n", x.telefoner == null ? "" : T(x.telefoner)));
+        l.appendChild(tr);
+      });
+    }, function () { $("kv-status").textContent = "Kommunvarningarna gick inte att hämta just nu."; });
+  }
+  $("kv-lage").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b || b.getAttribute("aria-pressed") === "true") return;
+    var lage = b.dataset.lage;
+    if (lage === "skarp" && !confirm("Slå på skarpt? Då går kommunvarningarna till förarna.")) return;
+    $("kv-status").textContent = "Byter läge …";
+    HV.api("kommunvarning", null, { lage: lage }).then(kommunvarning, function (err) { $("kv-status").textContent = err.message || "Det gick inte att byta läge."; });
+  });
+  HV.sida("statistik", function () { return Promise.all([ladda(), kommunvarning()]); });
 })();
 </script>
 </body>
