@@ -46,7 +46,7 @@
     <h2 class="stor" id="rutarubrik" style="font:600 22px var(--sans);color:var(--text);text-transform:none;letter-spacing:-.01em">Nytt kort</h2>
     <label for="f-rubrik">Rubrik</label><input id="f-rubrik" type="text" maxlength="120" required>
     <label for="f-text">Beskrivning</label><textarea id="f-text" maxlength="2000" rows="12"></textarea>
-    <p class="meta" style="margin:4px 0 0">Första stycket visas på tavlan. Lämna en tom rad efter det.</p>
+    <p class="meta" style="margin:4px 0 0">Första stycket visas på tavlan. Lämna en tom rad efter det. En rad med bara en bild under bilder/ visas som bilden.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <div style="flex:1 1 140px"><label for="f-kolumn">Kolumn</label><select id="f-kolumn"><option value="nu">Nu</option><option value="nasta">Nästa</option><option value="sedan">Sedan</option><option value="klart">Klart</option></select></div>
       <div style="flex:1 1 140px"><label for="f-omrade">Område</label><input id="f-omrade" type="text" maxlength="30" placeholder="APPEN, WEBB, DATA…"></div>
@@ -81,10 +81,21 @@
       "Ändrat " + new Date(x.andrad).toLocaleString("sv-SE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })]
       .filter(Boolean).join(" · ");
     var t = $("las-text"); t.textContent = "";
-    (x.text || "").split(/\n\s*\n/).forEach(function (st) { if (st.trim()) t.appendChild(el("p", "", st.trim())); });
+    (x.text || "").split(/\n\s*\n/).forEach(function (st) { st = st.trim(); if (st) t.appendChild(stycke(st)); });
     $("las-fel").textContent = "";
     if (location.hash !== "#kort-" + x.id) history.replaceState(null, "", "#kort-" + x.id);
     if (!$("las").open) $("las").showModal();
+  }
+  // Ett stycke som bara är en bild under bilder/ visas som bilden; en https-adress i texten blir en länk. Allt annat är text.
+  var BILD = /^bilder\/[a-z0-9\/_-]+\.(png|jpg|webp)$/;
+  function stycke(st) {
+    if (BILD.test(st)) { var i = el("img"); i.src = st; i.alt = ""; i.loading = "lazy"; var f = el("p", "bild"); f.appendChild(i); return f; }
+    var p = el("p"), delar = st.split(/(https:\/\/[^\s]+)/);
+    delar.forEach(function (d, n) {
+      if (n % 2) { var a = el("a", "", d); a.href = d; a.target = "_blank"; a.rel = "noopener noreferrer"; p.appendChild(a); }
+      else if (d) p.appendChild(document.createTextNode(d));
+    });
+    return p;
   }
   function initialer(s) { return (s || "").trim().slice(0, 2).toUpperCase(); }
 
