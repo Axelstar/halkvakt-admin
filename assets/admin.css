@@ -57,6 +57,11 @@ h2 { font:600 11px var(--mono); color:var(--dampad); text-transform:uppercase; l
 .lapp:hover { border-color:var(--skilje); }
 .lapp b { font:600 15px/1.3 var(--sans); }
 .lapp p { margin:0; font-size:13px; color:var(--text2); white-space:pre-line; }
+.lapp p.intro { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+dialog.las { width:min(680px, 94vw); max-height:88vh; }
+dialog.las h2 { font:600 24px/1.25 var(--sans); letter-spacing:-.01em; margin:4px 0 14px; color:var(--text); text-transform:none; }
+.las-text { max-height:58vh; overflow:auto; padding-right:6px; }
+.las-text p { margin:0 0 12px; font-size:15px; line-height:1.55; color:var(--text2); white-space:pre-line; }
 .lapp .fot { display:flex; align-items:center; gap:6px; }
 .lapp .omr { font:500 11px var(--mono); letter-spacing:.1em; color:var(--dampad); border:1px solid var(--skilje); border-radius:8px; padding:1px 6px; }
 .lapp .vem { margin-left:auto; font:600 11px var(--mono); color:var(--text2); }
