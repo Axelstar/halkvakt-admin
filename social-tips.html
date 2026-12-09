@@ -321,7 +321,9 @@
       return hamta().then(function () { location.hash = "tips:" + t.id; oppna(String(t.id)); $("t-klart").textContent = besked; });
     }, function (e) { $("t-fel").textContent = e.message === "fel" ? "Det gick inte att spara." : stor(e.message) + "."; });
   }
-  $("godkann").addEventListener("click", function () { gor("godkann", "Godkänt. Tipset ligger i kön."); });
+  $("godkann").addEventListener("click", function () {
+    gor("godkann", $("takt").value === "av" ? "Godkänt och i kön, men takten är Av: slå på den under Alla tips → Takt, annars postas det inte." : "Godkänt. Tipset ligger i kön.");
+  });
   $("spara").addEventListener("click", function () { gor("spara", "Sparat som förslag."); });
   $("slang").addEventListener("click", function () { if (confirm("Släng tipset? Det postas inte.")) gor("slang", "Slängt."); });
   $("aterta").addEventListener("click", function () { gor("aterta", "Förslaget är tillbaka."); });
