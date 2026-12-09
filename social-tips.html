@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Tips · Sociala medier · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .sektion { margin-top:14px; }
+  .ruta p { margin:0 0 10px; max-width:74ch; }
+  .takt { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+  .takt > div { flex:0 1 200px; }
+  .takt label { margin-top:0; }
+  .takt .gul { margin-top:0; }
+  .stor { font:600 20px/1.3 var(--sans); letter-spacing:-.01em; margin:2px 0 6px; }
+  .filter { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 10px; }
+  .filter button { background:var(--panel); color:var(--text2); border:1px solid var(--kant); border-radius:20px; padding:6px 12px; font:500 13px var(--sans); cursor:pointer; min-height:36px; }
+  .filter button[aria-pressed="true"] { background:var(--upp); color:var(--text); border-color:var(--skilje); }
+  .tips { display:flex; gap:14px; align-items:center; width:100%; text-align:left; background:none; border:0; border-top:1px dashed var(--skilje); color:var(--text); padding:12px 0; cursor:pointer; font:inherit; }
+  .tips:first-child { border-top:0; }
+  .tips:hover .rub { color:var(--gul); }
+  .tips .nr { font:600 13px var(--mono); color:var(--dampad); width:26px; flex:none; text-align:right; }
+  .tips .info { min-width:0; flex:1; }
+  .tips .rad1 { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .tips .rub { font:500 15px var(--sans); display:block; margin-top:4px; }
+  .tips .under { display:block; color:var(--text2); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tom { color:var(--text2); font-size:14px; margin:0; }
+  details > summary { cursor:pointer; color:var(--text2); min-height:40px; display:flex; align-items:center; font:600 11px var(--mono); text-transform:uppercase; letter-spacing:.12em; }
+  /* The editor */
+  .verktyg { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .verktyg .gul { margin-top:0; }
+  .redigera { display:grid; grid-template-columns:minmax(0,360px) minmax(0,1fr); gap:20px; align-items:start; margin-top:14px; }
+  @media (max-width:760px) { .redigera { grid-template-columns:1fr; } .redigera > div:first-child { max-width:360px; } }
+  .redigera label { display:flex; justify-content:space-between; gap:10px; }
+  .redigera label .n.over { color:var(--rod); }
+  .redigera textarea.lang { min-height:220px; }
+  .xtext { white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.5 var(--sans); color:var(--text2); background:var(--mark); border:1px solid var(--kant); border-radius:8px; padding:10px 12px; }
+  .status { font:600 11px var(--mono); letter-spacing:.06em; text-transform:uppercase; }
+  .status.forslag { color:var(--text2); } .status.godkand { color:var(--gron); } .status.postad { color:var(--dampad); } .status.slangd { color:var(--rod); }
+  .knappar { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  .knappar .gul { margin-top:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
+  <div id="hv-innehall" hidden>
+    <div id="vy-lista">
+      <h1><b>HALKVAKT</b>Sociala medier</h1>
+      <nav class="undermeny" aria-label="Sociala medier"><a href="social">Regler</a><a href="social-inlagg">Inlägg</a><a href="social-tips" aria-current="page">Tips</a><a href="social-mallar">Mallar</a></nav>
+      <p class="ingress">Egna inlägg om appen, mellan dagsläget och larmen: nytt i appen, säker körning, vad appen gör och att tipsa någon. Claude föreslår, ni ändrar och godkänner. Inget postas utan att någon har godkänt det, och en ändring tar bort godkännandet.</p>
+      <p class="lapp-notis" id="ejpa" hidden></p>
+
+      <div class="ruta">
+        <h2>Takt</h2>
+        <div class="stor" id="nasta">…</div>
+        <div class="takt" id="taktval">
+          <div><label for="takt">Hur ofta</label>
+            <select id="takt"><option value="dag">Varje dag</option><option value="varannan">Varannan dag</option><option value="av">Av</option></select></div>
+          <div><label for="kl">Från klockan</label><select id="kl"></select></div>
+          <button class="gul" type="button" id="sparaTakt">Spara</button>
+        </div>
+        <p class="meta" style="margin-top:10px">Tipset postas med larmkollen, inom en halvtimme efter klockslaget, på Facebook, Instagram och X. Har inget gått ut före 22.00 väntar det till nästa dag. Tipsen tar ingen av dagslägets tre platser.</p>
+        <div class="fel" id="taktfel" role="alert"></div><div class="klart" id="taktklart" role="status"></div>
+      </div>
+
+      <div class="ruta sektion">
+        <h2>Kön · godkända</h2>
+        <div id="kon"><p class="meta">Hämtar…</p></div>
+      </div>
+
+      <div class="ruta sektion">
+        <div class="verktyg" style="justify-content:space-between"><h2 style="margin:0">Förslag</h2><button class="liten" type="button" id="nytt">Nytt förslag</button></div>
+        <div class="filter" id="filter" role="group" aria-label="Kategori" style="margin-top:12px"></div>
+        <div id="forslag"><p class="meta">Hämtar…</p></div>
+      </div>
+
+      <div class="ruta sektion">
+        <details><summary>Postade</summary><div id="postade"></div></details>
+        <details><summary>Slängda</summary><div id="slangda"></div></details>
+      </div>
+      <div class="fel" id="listfel" role="alert"></div>
+    </div>
+
+    <div id="vy-tips" hidden>
+      <div class="verktyg"><button class="liten" type="button" id="tillbaka">Alla tips</button></div>
+      <h1 id="t-rubrik" style="margin-top:14px"></h1>
+      <p class="meta" id="t-meta"></p>
+      <div class="redigera">
+        <div id="t-bild"></div>
+        <div>
+          <label for="t-kategori" style="margin-top:0">Kategori</label>
+          <select id="t-kategori"></select>
+          <label for="t-rub"><span>Rubriken i bilden</span><span class="n" id="n-rub"></span></label>
+          <input type="text" id="t-rub">
+          <label for="t-under"><span>Texten i bilden</span><span class="n" id="n-under"></span></label>
+          <textarea id="t-under" style="min-height:70px"></textarea>
+          <label for="t-fb"><span>Facebook</span><span class="n" id="n-fb"></span></label>
+          <textarea id="t-fb" class="lang"></textarea>
+          <label for="t-ig"><span>Instagram</span><span class="n" id="n-ig"></span></label>
+          <textarea id="t-ig" class="lang"></textarea>
+          <label><span>X (Instagram-texten, kortad)</span><span class="n" id="n-x"></span></label>
+          <div class="xtext" id="t-x"></div>
+          <div class="knappar">
+            <button class="gul" type="button" id="godkann">Godkänn och lägg i kön</button>
+            <button class="liten" type="button" id="spara">Spara utan att godkänna</button>
+            <button class="liten rod" type="button" id="slang">Släng</button>
+            <button class="liten" type="button" id="aterta" hidden>Ta tillbaka som förslag</button>
+          </div>
+          <div class="fel" id="t-fel" role="alert"></div><div class="klart" id="t-klart" role="status"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script src="assets/social.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KAT = { nyhet: "Nytt i appen", sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };
+  var MAX = { rub: 60, under: 160, fb: 2200, ig: 2200 };
+  var STATUS = { forslag: "Förslag", godkand: "Godkänt", postad: "Postat", slangd: "Slängt" };
+  var FB_LANK = "Ladda ner Halkvakt gratis:\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app";
+  var IG_LANK = "Halkvakt är gratis för iPhone och Android. Länken finns i vår profil.";
+  var alla = [], inst = { takt: "av", kl: "18:00" }, filter = "", oppen = null, M = null, ram = null, igang = false;
+
+  for (var h = 6; h < 22; h++) ["00", "30"].forEach(function (m) {
+    var v = (h < 10 ? "0" : "") + h + ":" + m, o = document.createElement("option"); o.value = v; o.textContent = v.replace(":", "."); $("kl").appendChild(o);
+  });
+  Object.keys(KAT).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = KAT[k]; $("t-kategori").appendChild(o); });
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var stor = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+
+  // When the next tip goes out, as posta.mjs tipsDags() decides it, counted from the last posted tip.
+  function nastaTid() {
+    if (inst.takt === "av") return null;
+    var postade = alla.filter(function (t) { return t.postad; }).map(function (t) { return t.postad; }).sort();
+    var senast = postade.length ? postade[postade.length - 1] : null;
+    var dagS = function (d) { return d.toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" }); };
+    var nu = new Date(), d = new Date(nu);
+    for (var i = 0; i < 4; i++, d = new Date(d.getTime() + 864e5)) {
+      var dagen = dagS(d), igar = dagS(new Date(d.getTime() - 864e5));
+      if (senast && dagS(new Date(senast)) === dagen) continue;
+      if (inst.takt === "varannan" && senast && dagS(new Date(senast)) === igar) continue;
+      var klNu = nu.toLocaleTimeString("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" });
+      if (i === 0 && klNu >= "22:00") continue;
+      return (i === 0 ? "i dag" : i === 1 ? "i morgon" : d.toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm", weekday: "long" })) + " från " + inst.kl.replace(":", ".");
+    }
+    return null;
+  }
+
+  function rad(t, nr) {
+    var b = el("button", "tips"); b.type = "button";
+    if (nr) b.appendChild(el("span", "nr", nr + "."));
+    var info = el("span", "info"), r1 = el("span", "rad1");
+    r1.appendChild(el("span", "chip mork", KAT[t.kategori] || t.kategori));
+    r1.appendChild(el("span", "status " + t.status, STATUS[t.status]));
+    var meta = t.status === "postad" ? "postat " + SOCIAL.tid(t.postad, true) : t.status === "godkand" ? "av " + (t.godkand_av || "") : "från " + (t.foreslagen_av || "okänd");
+    r1.appendChild(el("span", "meta", meta));
+    info.appendChild(r1); info.appendChild(el("span", "rub", t.rubrik));
+    if (t.underrad) info.appendChild(el("span", "under", t.underrad));
+    b.appendChild(info);
+    b.addEventListener("click", function () { location.hash = "tips:" + t.id; });
+    return b;
+  }
+
+  function lista(id, rader, tom, numrera) {
+    var l = $(id); l.textContent = "";
+    if (!rader.length) { l.appendChild(el("p", "tom", tom)); return; }
+    rader.forEach(function (t, i) { l.appendChild(rad(t, numrera ? i + 1 : 0)); });
+  }
+
+  function ritaLista() {
+    $("takt").value = inst.takt; $("kl").value = inst.kl;
+    var kon = alla.filter(function (t) { return t.status === "godkand"; }).sort(function (a, b) { return a.godkand < b.godkand ? -1 : 1; });
+    var n = nastaTid();
+    $("nasta").textContent = inst.takt === "av" ? "Tipsen är avstängda" : !kon.length ? "Nästa tips: " + n + ", när något är godkänt"
+      : "Nästa tips: " + n + " · " + kon[0].rubrik;
+    lista("kon", kon, "Inget godkänt tips väntar. Godkänn ett förslag nedan för att lägga det i kön.", true);
+    var f = $("filter"); f.textContent = "";
+    [["", "Alla"]].concat(Object.keys(KAT).map(function (k) { return [k, KAT[k]]; })).forEach(function (k) {
+      var antal = alla.filter(function (t) { return t.status === "forslag" && (!k[0] || t.kategori === k[0]); }).length;
+      var b = el("button", null, k[1] + " " + antal); b.type = "button"; b.setAttribute("aria-pressed", filter === k[0] ? "true" : "false");
+      b.addEventListener("click", function () { filter = k[0]; ritaLista(); });
+      f.appendChild(b);
+    });
+    lista("forslag", alla.filter(function (t) { return t.status === "forslag" && (!filter || t.kategori === filter); }), "Inga förslag i den här kategorin.");
+    lista("postade", alla.filter(function (t) { return t.status === "postad"; }), "Inget postat än.");
+    lista("slangda", alla.filter(function (t) { return t.status === "slangd"; }), "Inget slängt.");
+  }
+
+  function hamta() {
+    return HV.api("tips").then(function (d) { alla = d.tips; inst = d.installning; igang = true; $("ejpa").hidden = true; $("taktval").hidden = false; ritaLista(); }, function (e) {
+      igang = false;
+      $("ejpa").hidden = false; $("taktval").hidden = true; $("nytt").hidden = true;
+      $("ejpa").textContent = e.status === 404 || e.status === 500
+        ? "Tipsen är inte påslagna än. Sidan fungerar när ändringen i Halkvakt (PR #2167, FÖRSLAG DECISIONS #1082: tabellen social_tips i sql/168 och delen tips i admin-funktionen) är godkänd och i drift. Då ligger 20 förslag från Claude här och väntar."
+        : "Kunde inte hämta tipsen.";
+      ["kon", "forslag"].forEach(function (id) { $(id).textContent = ""; });
+      $("nasta").textContent = "–";
+    });
+  }
+
+  // ---------- The editor ----------
+  function falt() { return { kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim(), text: $("t-fb").value.trim(), text_ig: $("t-ig").value.trim() }; }
+  var ritaTimer = null;
+  function uppdatera() {
+    [["rub", "t-rub"], ["under", "t-under"], ["fb", "t-fb"], ["ig", "t-ig"]].forEach(function (p) {
+      var n = Array.from($(p[1]).value.trim()).length; $("n-" + p[0]).textContent = n + " av " + MAX[p[0]];
+      $("n-" + p[0]).className = "n" + (n > MAX[p[0]] ? " over" : "");
+    });
+    var x = SOCIAL.textXTips($("t-ig").value || ""); $("t-x").textContent = x; $("n-x").textContent = Array.from(x).length + " av 280";
+    clearTimeout(ritaTimer);
+    ritaTimer = setTimeout(function () { if (M && ram) ram.visa(M.tipsHtml({ kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim() })); }, 150);
+  }
+  ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig"].forEach(function (id) { $(id).addEventListener("input", uppdatera); });
+
+  function oppna(id) {
+    var t = id === "ny" ? { id: "ny", kategori: "sakerhet", rubrik: "", underrad: "", text: "\n\n" + FB_LANK + "\n\n#halkvakt", text_ig: "\n\n" + IG_LANK + "\n\n#halkvakt", status: "forslag" }
+      : alla.filter(function (x) { return String(x.id) === id; })[0];
+    if (!t) { visaLista(); return; }
+    oppen = t;
+    $("vy-lista").hidden = true; $("vy-tips").hidden = false; $("t-fel").textContent = ""; $("t-klart").textContent = "";
+    $("t-rubrik").textContent = t.id === "ny" ? "Nytt förslag" : t.rubrik;
+    $("t-meta").textContent = t.id === "ny" ? "Bara ett godkänt tips postas." : [STATUS[t.status],
+      "föreslaget av " + (t.foreslagen_av || "okänd") + " " + SOCIAL.tid(t.skapad, true),
+      t.andrad ? "ändrat av " + t.andrad_av + " " + SOCIAL.tid(t.andrad, true) : "",
+      t.godkand ? "godkänt av " + t.godkand_av + " " + SOCIAL.tid(t.godkand, true) : "",
+      t.postad ? "postat " + SOCIAL.tid(t.postad, true) : ""].filter(Boolean).join(" · ");
+    $("t-kategori").value = t.kategori; $("t-rub").value = t.rubrik; $("t-under").value = t.underrad || ""; $("t-fb").value = t.text; $("t-ig").value = t.text_ig;
+    var andras = t.status === "forslag" || t.status === "godkand";
+    ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig"].forEach(function (x) { $(x).disabled = !andras || !igang; });
+    $("godkann").hidden = !andras || !igang; $("spara").hidden = !andras || !igang; $("slang").hidden = !andras || t.id === "ny" || !igang;
+    $("aterta").hidden = t.status !== "slangd" || !igang;
+    $("godkann").textContent = t.status === "godkand" ? "Spara och godkänn igen" : "Godkänn och lägg i kön";
+    $("spara").textContent = t.status === "godkand" ? "Spara som förslag (tar bort godkännandet)" : "Spara utan att godkänna";
+    $("t-bild").textContent = ""; ram = SOCIAL.ram(); $("t-bild").appendChild(ram.el);
+    uppdatera(); window.scrollTo(0, 0);
+  }
+
+  function gor(gora, besked) {
+    $("t-fel").textContent = ""; $("t-klart").textContent = "";
+    var kropp = gora === "slang" || gora === "aterta" ? { gor: gora, id: oppen.id } : Object.assign({ gor: oppen.id === "ny" ? "skapa" : gora, id: oppen.id }, falt());
+    if (oppen.id === "ny") delete kropp.id;
+    var skapa = oppen.id === "ny";
+    return HV.api("tips", null, kropp).then(function (t) {
+      // A new proposal that is approved straight away is first made, then approved.
+      if (skapa && gora === "godkann") return HV.api("tips", null, { gor: "godkann", id: t.id });
+      return t;
+    }).then(function (t) {
+      return hamta().then(function () { location.hash = "tips:" + t.id; oppna(String(t.id)); $("t-klart").textContent = besked; });
+    }, function (e) { $("t-fel").textContent = e.message === "fel" ? "Det gick inte att spara." : stor(e.message) + "."; });
+  }
+  $("godkann").addEventListener("click", function () { gor("godkann", "Godkänt. Tipset ligger i kön."); });
+  $("spara").addEventListener("click", function () { gor("spara", "Sparat som förslag."); });
+  $("slang").addEventListener("click", function () { if (confirm("Släng tipset? Det postas inte.")) gor("slang", "Slängt."); });
+  $("aterta").addEventListener("click", function () { gor("aterta", "Förslaget är tillbaka."); });
+  $("nytt").addEventListener("click", function () { location.hash = "tips:ny"; });
+  $("tillbaka").addEventListener("click", function () { history.pushState(null, "", location.pathname); visaLista(); });
+
+  $("sparaTakt").addEventListener("click", function () {
+    $("taktfel").textContent = ""; $("taktklart").textContent = "";
+    HV.api("tips", null, { gor: "installning", takt: $("takt").value, kl: $("kl").value }).then(function () {
+      return hamta().then(function () { $("taktklart").textContent = "Sparat."; });
+    }, function (e) { $("taktfel").textContent = stor(e.message) + "."; });
+  });
+
+  function visaLista() { $("vy-tips").hidden = true; $("vy-lista").hidden = false; oppen = null; }
+  function vag() {
+    var n = decodeURIComponent(location.hash.slice(1));
+    if (n.indexOf("tips:") === 0) oppna(n.slice(5)); else visaLista();
+  }
+  window.addEventListener("hashchange", vag);
+
+  HV.sida("social", function () {
+    SOCIAL.bildmall().then(function (m) { M = m; if (oppen) uppdatera(); }, function () {});
+    hamta().then(vag);
+  });
+})();
+</script>
+</body>
+</html>

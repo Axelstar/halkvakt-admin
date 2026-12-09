@@ -11,25 +11,25 @@
 <link rel="stylesheet" href="assets/meny.css">
 <link rel="stylesheet" href="assets/admin.css">
 <style>
-  .sektion { margin-top:22px; }
-  .ruta p { margin:0 0 10px; max-width:74ch; }
-  .bilder { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
-  .bilder a { color:var(--text); text-decoration:none; display:block; }
-  .bilder img { width:100%; aspect-ratio:1080/1350; object-fit:cover; border-radius:10px; border:1px solid var(--kant); background:var(--upp); display:block; }
-  .bilder a:hover img { border-color:var(--gul); }
-  .bilder span { display:block; font:500 13px var(--sans); margin-top:6px; }
-  .bilder small { display:block; font:11px var(--mono); color:var(--dampad); }
-  .mall { padding:14px 0; border-top:1px dashed var(--skilje); }
-  .mall:first-of-type { border-top:0; padding-top:4px; }
-  .mall .rad1 { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
-  .mall b { font:600 15px var(--sans); }
-  .andrad { font:600 11px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--gul); }
-  textarea { width:100%; min-height:64px; margin-top:8px; padding:10px 12px; background:var(--mark); color:var(--text); border:1px solid var(--kant); border-radius:8px; font:14px/1.5 var(--sans); resize:vertical; }
-  .falt { font:12px var(--mono); color:var(--dampad); margin-top:6px; }
-  .falt code { color:var(--text2); }
-  .verktyg { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
-  .verktyg .gul { margin-top:0; }
-  h2.grupp { margin-top:4px; }
+  .mall { display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:22px; align-items:start; }
+  @media (max-width:720px) { .mall { grid-template-columns:1fr; } .mall .bild { max-width:340px; } }
+  .mall + .mall { margin-top:12px; }
+  .mall .bild a { display:inline-block; margin-top:8px; color:var(--gul); font:12px var(--mono); }
+  .mall .rad1 { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .mall h2.namn { font:600 20px var(--sans); letter-spacing:-.01em; color:var(--text); text-transform:none; margin:0; }
+  .mall .nar { color:var(--text2); margin:6px 0 0; max-width:62ch; }
+  .mall h3 { font:600 11px var(--mono); color:var(--dampad); text-transform:uppercase; letter-spacing:.12em; margin:20px 0 6px; }
+  .ord { padding:10px 0; border-top:1px dashed var(--skilje); }
+  .ord:first-of-type { border-top:0; }
+  .ord label { margin:0 0 6px; display:flex; justify-content:space-between; gap:10px; }
+  .ord label .n { color:var(--dampad2); }
+  .ord label .n.over { color:var(--rod); }
+  .ord .verktyg { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .ord .verktyg .gul { margin-top:0; min-height:36px; padding:6px 14px; }
+  .ord .andrad { font:600 11px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--gul); }
+  .inga { color:var(--text2); font-size:14px; margin:0; }
+  details summary { cursor:pointer; color:var(--text2); font-size:14px; min-height:36px; display:flex; align-items:center; }
+  pre.exempel { font:13px/1.5 var(--sans); color:var(--text2); background:var(--mark); border:1px solid var(--kant); border-radius:8px; padding:10px 12px; white-space:pre-wrap; overflow-wrap:anywhere; margin:6px 0 0; }
 </style>
 </head>
 <body>
@@ -38,125 +38,199 @@
   <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
   <div id="hv-innehall" hidden>
     <h1><b>HALKVAKT</b>Sociala medier</h1>
-    <nav class="undermeny" aria-label="Sociala medier"><a href="social">Regler</a><a href="social-inlagg">Inlägg</a><a href="social-mallar" aria-current="page">Mallar</a></nav>
-
-    <div class="ruta">
-      <h2>Bildmallarna</h2>
-      <p>Klicka på en bild för att öppna mallen i Claude Design. Där kan du ändra layouten eller kommentera. Ändringen går inte ut av sig själv: den förs in i koden och går i drift när den är godkänd. Färgerna följer varumärkesguiden (gult bara när en fara är live).</p>
-      <div class="bilder" id="bilder"></div>
-    </div>
-
-    <div class="sektion ruta">
-      <h2>Textmallarna</h2>
-      <p id="textinfo">Texterna med <code>{fält}</code> fylls i när inlägget skapas. En ändring gäller från nästa inlägg. Siffrorna och länens rader skrivs alltid av Halkvakt och går inte att ändra här.</p>
-      <div class="fel" id="mallfel" role="alert"></div>
-    </div>
+    <nav class="undermeny" aria-label="Sociala medier"><a href="social">Regler</a><a href="social-inlagg">Inlägg</a><a href="social-tips">Tips</a><a href="social-mallar" aria-current="page">Mallar</a></nav>
+    <p class="ingress">En ruta per bild: bilden till vänster, och till höger orden i bilden och texten som följer med inlägget. Skriv i ett fält, så ritas bilden om direkt. Ett sparat ord gäller från nästa inlägg. Siffrorna, länen och klockslagen skrivs alltid av Halkvakt.</p>
+    <p class="lapp-notis" id="lage" hidden></p>
+    <div class="fel" id="fel" role="alert"></div>
     <div id="mallar"><p class="meta">Hämtar…</p></div>
   </div>
 </div>
 <script src="assets/admin.js"></script>
+<script src="assets/social.js"></script>
 <script>
 (function () {
-  var RAW = "https://raw.githubusercontent.com/Axelstar/halkvakt/";
-  var INLAGG = RAW + "main/marknadsforing/inlagg/";
+  var RAW = SOCIAL.RAW + "main/marknadsforing/";
   var DESIGN = "https://claude.ai/artifact/EfHvJHHM9Ff7m3exye89wD#artboard-";
-  // One real post per template as the thumbnail; the canvas holds the template itself, drawn by the same code.
-  var BILDER = [
-    ["Main", "2026-11-20-live-1307.jpg", "SMHI-varning", "Larm"],
-    ["Larm-Forsta", "2026-11-06-live-0607.jpg", "Höstens första", "Larm"],
-    ["Sedan-i-gar", "2026-11-19-lunch.jpg", "Sedan i går", "Dagsläge"],
-    ["Hostens-kallaste", "2026-11-11-lunch.jpg", "Höstens kallaste", "Dagsläge"],
-    ["Veckan", "2026-11-15-kvall.jpg", "Veckan på vägarna", "Dagsläge"],
-    ["Svep-Omslag", "2026-11-20-morgon-01.jpg", "Omslaget", "Svep"],
-    ["Svep-Lan", "2026-11-20-morgon-02.jpg", "Länskortet", "Svep"],
-    ["Svep-Appen", "2026-11-20-morgon-10.jpg", "Appen", "Svep"]
-  ];
   var $ = function (id) { return document.getElementById(id); };
-  var mallar = null, egna = {}, kanAndra = false;
+  var M = null;                 // bildmall.mjs, or null when it cannot be loaded
+  var sparade = {}, kanAndra = false, falt = {}, ritare = {};
 
-  BILDER.forEach(function (b) {
-    var a = document.createElement("a"); a.href = DESIGN + b[0]; a.target = "_blank"; a.rel = "noopener";
-    a.setAttribute("aria-label", "Öppna mallen " + b[2] + " i Claude Design");
-    var img = document.createElement("img"); img.loading = "lazy"; img.alt = ""; img.src = INLAGG + b[1];
-    var s = document.createElement("span"); s.textContent = b[2];
-    var sm = document.createElement("small"); sm.textContent = b[3];
-    a.appendChild(img); a.appendChild(s); a.appendChild(sm); $("bilder").appendChild(a);
-  });
+  // Example data for each template. Every number here is an example; in a real post Halkvakt writes them.
+  var LAN = [
+    { kort: "Norrbotten", halt: 57, vagavsnitt: 58, kalla: 52, kallast: { namn: "Merkenäs V", yta: -6.6 } },
+    { kort: "Västerbotten", halt: 31, vagavsnitt: 44, kalla: 28, kallast: { namn: "Vindeln", yta: -4.2 } },
+    { kort: "Jämtland", halt: 14, vagavsnitt: 30, kalla: 9, kallast: { namn: "Lossendammen", yta: -1.5 } }
+  ];
+  var VECKA = ["2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"]
+    .map(function (d, i) { return { dag: d, halt: [210, 180, 260, 320, 423, 300, 240][i] }; });
+  var SVEP = { bild: "omslag", nr: 1, av: 5, rubrik: "Halt i morse", under: "Halka på 102 vägavsnitt i 3 län.", tid: "06:50", date: "2026-11-20",
+    lan: [{ nr: 2, kort: "Norrbotten", halt: 57, vagavsnitt: 58, kalla: 52 }, { nr: 3, kort: "Västerbotten", halt: 31, vagavsnitt: 44, kalla: 28 },
+      { nr: 4, kort: "Jämtland", halt: 14, vagavsnitt: 30, kalla: 9 }], fler: 0 };
 
-  function tid(iso) { return new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe/Stockholm", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+  // ord: which words of bildmall.mjs BILDTEXTER the image carries ("alla" is the app line under the dark and yellow images).
+  var MALLAR = [
+    { id: "smhi", typ: "smhi", namn: "SMHI-varning", grupp: "Larm", gul: true, design: "Main", bild: "2026-11-20-live-1307.jpg", ord: ["smhi", "alla"],
+      nar: "När SMHI varnar för snö, underkylt regn, isbeläggning eller halka. Postas direkt, utan utkast.",
+      rita: function (T) { return M.html({ typ: "smhi", etikett: T["smhi.etikett"], rubrik: T["smhi.rubrik"], underrad: "Halkläget kl. 16:30",
+        varning: { niva: "Gul varning", event: "Snöfall", omrade: "Delar av Östra Svealand", fler: 0 }, lan: LAN }, T); } },
+    { id: "forsta", typ: "forsta", namn: "Höstens första", grupp: "Larm", gul: true, design: "Larm-Forsta", bild: "2026-11-06-live-0607.jpg", ord: ["forsta", "alla"],
+      nar: "Första gången i säsongen som ett län får halka eller minusgrader på vägbanan. Postas direkt. Rubriken skrivs med länets namn.",
+      rita: function (T) { return M.html({ typ: "forsta", ikon: "halka", etikett: T["forsta.etikett"], rubrik: "Första halkan i Gotland",
+        underrad: "i natt · fredag 6 november", lyft: { stort: "6", liten: "av 10 vägavsnitt med halka", fot: "2 stationer under noll · kallast −0,3 °C vid Alskog" }, lan: [] }, T); } },
+    { id: "forandring", typ: "forandring", namn: "Sedan i går", grupp: "Dagsläge", design: "Sedan-i-gar", bild: "2026-11-19-lunch.jpg", ord: ["forandring", "alla"],
+      nar: "Halkan har minst fördubblats sedan samma tid i går, eller minst två län har fått ny halka.",
+      rita: function (T) { return M.html({ typ: "forandring", etikett: T["forandring.etikett"], rubrik: T["forandring.rubrik"], underrad: T["forandring.underrad"],
+        lyft: { stort: "243 → 369", liten: "ny halka i Uppsala län, Kronoberg och Halland" }, lan: LAN }, T); } },
+    { id: "kallaste", typ: "kallaste", namn: "Höstens kallaste", grupp: "Dagsläge", design: "Hostens-kallaste", bild: "2026-11-11-lunch.jpg", ord: ["kallaste", "alla"],
+      nar: "Den kallaste vägbanan i höst, minst en halv grad under förra lägsta och högst −3 °C.",
+      rita: function (T) { return M.html({ typ: "kallaste", etikett: T["kallaste.etikett"], rubrik: T["kallaste.rubrik"], underrad: "Kätkesuando, Norrbotten · kl. 11:30",
+        lyft: { stort: "−12,4°", liten: "på vägbanan", fot: "Förra lägsta: −11,7 °C vid Kätkesuando" }, lan: [LAN[0]] }, T); } },
+    { id: "vecka", typ: "vecka", namn: "Veckan på vägarna", grupp: "Dagsläge", design: "Veckan", bild: "2026-11-15-kvall.jpg", ord: ["vecka", "alla"],
+      nar: "Söndag kväll, när veckan har haft halka eller minusgrader.",
+      rita: function (T) { return M.html({ typ: "vecka", etikett: T["vecka.etikett"], rubrik: T["vecka.rubrik"], underrad: "7 av 7 dagar med halka", staplar: VECKA, lan: [] }, T); } },
+    { id: "omslag", typ: "svep", namn: "Svepinlägget: omslaget", grupp: "Svep", design: "Svep-Omslag", bild: "2026-11-20-morgon-01.jpg", ord: ["omslag", "alla"],
+      nar: "Första bilden i svepinlägget, morgon, lunch och kväll när inget annat har hänt. Rubriken följer tiden på dygnet.",
+      rita: function (T) { return SOCIAL.svepHtml(Object.assign({}, SVEP, { texter: T })); } },
+    { id: "lan", typ: "svep", namn: "Svepinlägget: länskortet", grupp: "Svep", gul: true, design: "Svep-Lan", bild: "2026-11-20-morgon-02.jpg", ord: [],
+      nar: "Ett gult kort per län i svepinlägget, högst åtta.",
+      rita: function (T) { return SOCIAL.svepHtml({ bild: "lan", nr: 3, av: 5, date: "2026-11-20", county: "Jämtland", hazard: "Risk för halka", subtitle: "14 vägavsnitt i Jämtland",
+        roads: [{ road: "E14", stretch: "Gevsjön–Järpen" }, { road: "E45", stretch: "Åsarna–Ytterhogdal" }], coldest: { station: "Lossendammen", surfaceTemp: -1.5 }, dataTime: "06:50", texter: T }); } },
+    { id: "appen", typ: "svep", namn: "Svepinlägget: appen", grupp: "Svep", design: "Svep-Appen", bild: "2026-11-20-morgon-10.jpg", ord: ["appen"],
+      nar: "Sista bilden i svepinlägget. Raden Löftet ändras bara tillsammans med appens och integritetspolicyns ord, och finns därför inte här.",
+      rita: function (T) { return SOCIAL.svepHtml({ bild: "appen", nr: 5, av: 5, texter: T }); } },
+    { id: "tips", typ: "tips", namn: "Tips och nyheter", grupp: "Tips", ord: ["tips"],
+      nar: "Halkvakts egna inlägg om appen och säker körning. Rubriken och texten skrivs för varje tips under Tips.",
+      rita: function (T) { return M.tipsHtml({ kategori: "sakerhet", rubrik: "Bron fryser först", underrad: "Vägbanan på en bro kan vara hal fast vägen före är torr." }, T); } }
+  ];
 
-  function rita() {
-    var l = $("mallar"); l.textContent = "";
-    var grupper = {};
-    Object.keys(mallar).forEach(function (k) { (grupper[mallar[k].grupp] = grupper[mallar[k].grupp] || []).push(k); });
-    Object.keys(grupper).forEach(function (g) {
-      var ruta = document.createElement("div"); ruta.className = "sektion ruta";
-      var h = document.createElement("h2"); h.className = "grupp"; h.textContent = g; ruta.appendChild(h);
-      grupper[g].forEach(function (k) { ruta.appendChild(mallRad(k)); });
-      l.appendChild(ruta);
-    });
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  // The words in force on the page: saved ones over the defaults, and what is being typed over both.
+  var skrivs = {};
+  function orden() { var T = M.bildtexter(sparade); for (var k in skrivs) T[k] = skrivs[k]; return T; }
+
+  function rita(m) {
+    var r = ritare[m.id];
+    if (!M) return;
+    Promise.resolve(m.rita(orden())).then(r.visa, function () {});
   }
 
-  function mallRad(k) {
-    var mall = mallar[k], egen = egna[k];
-    var d = document.createElement("div"); d.className = "mall";
-    var r1 = document.createElement("div"); r1.className = "rad1";
-    var b = document.createElement("b"); b.textContent = mall.namn; r1.appendChild(b);
-    if (egen) { var a = document.createElement("span"); a.className = "andrad"; a.textContent = "Ändrad av " + egen.andrad_av + " " + tid(egen.andrad); r1.appendChild(a); }
-    d.appendChild(r1);
-    var id = "m-" + k.replace(/\W/g, "-");
-    var lab = document.createElement("label"); lab.className = "dold"; lab.htmlFor = id; lab.textContent = mall.namn;
-    lab.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)";
-    var ta = document.createElement("textarea"); ta.id = id; ta.value = egen ? egen.text : mall.text; ta.disabled = !kanAndra;
-    ta.rows = Math.max(2, Math.ceil(ta.value.length / 90) + (ta.value.match(/\n/g) || []).length);
-    d.appendChild(lab); d.appendChild(ta);
-    var falt = Object.keys(mall.falt);
-    if (falt.length) {
-      var f = document.createElement("div"); f.className = "falt";
-      f.innerHTML = "Fält: " + falt.map(function (x) { return "<code>{" + x + "}</code> " + esc(mall.falt[x]); }).join(" · ");
-      d.appendChild(f);
+  function nycklar(m) { return M ? M.BILDTEXTER.filter(function (b) { return m.ord.indexOf(b.mall) >= 0; }) : []; }
+
+  function ordFalt(m, b, ruta) {
+    var d = el("div", "ord");
+    var id = "o-" + m.id + "-" + b.nyckel.replace(/\W/g, "-");
+    var lab = el("label"); lab.htmlFor = id;
+    lab.appendChild(el("span", null, b.namn + (b.mall === "alla" ? " · samma på alla bilder med den" : "")));
+    var n = el("span", "n"); lab.appendChild(n);
+    var inp = document.createElement("input"); inp.type = "text"; inp.id = id;
+    inp.value = skrivs[b.nyckel] != null ? skrivs[b.nyckel] : (sparade[b.nyckel] || b.text);
+    var v = el("div", "verktyg");
+    var spara = el("button", "gul", "Spara"); spara.type = "button";
+    var ater = el("button", "liten", "Återställ standardordet"); ater.type = "button";
+    var besked = el("span", "meta"); besked.setAttribute("role", "status");
+    var info = sparade[b.nyckel] != null ? el("span", "andrad", "Ändrat") : null;
+    function lage() {
+      var lang = Array.from(inp.value.trim()).length, nu = sparade[b.nyckel] || b.text;
+      n.textContent = lang + " av " + b.max; n.className = "n" + (lang > b.max ? " over" : "");
+      spara.hidden = !kanAndra || inp.value.trim() === nu; spara.disabled = !inp.value.trim() || lang > b.max;
+      ater.hidden = !kanAndra || sparade[b.nyckel] == null;
     }
-    if (kanAndra) {
-      var v = document.createElement("div"); v.className = "verktyg";
-      var spara = document.createElement("button"); spara.type = "button"; spara.className = "gul"; spara.textContent = "Spara";
-      var ater = document.createElement("button"); ater.type = "button"; ater.className = "liten"; ater.textContent = "Återställ standardtexten"; ater.hidden = !egen;
-      var besked = document.createElement("span"); besked.className = "meta"; besked.setAttribute("role", "status");
-      spara.addEventListener("click", function () { gor({ gor: "spara", nyckel: k, text: ta.value }, besked, "Sparat. Gäller från nästa inlägg."); });
-      ater.addEventListener("click", function () { gor({ gor: "aterstall", nyckel: k }, besked, "Standardtexten gäller igen."); });
-      v.appendChild(spara); v.appendChild(ater); v.appendChild(besked); d.appendChild(v);
-    }
+    inp.addEventListener("input", function () {
+      skrivs[b.nyckel] = inp.value.trim() || b.text;
+      (falt[b.nyckel] || []).forEach(function (x) { if (x !== inp) x.value = inp.value; });
+      MALLAR.forEach(function (x) { if (nycklar(x).some(function (y) { return y.nyckel === b.nyckel; })) rita(x); });
+      lage();
+    });
+    spara.addEventListener("click", function () { gor({ gor: "spara", nyckel: b.nyckel, text: inp.value.trim() }, "Sparat. Gäller från nästa inlägg."); });
+    ater.addEventListener("click", function () { delete skrivs[b.nyckel]; gor({ gor: "aterstall", nyckel: b.nyckel }, "Standardordet gäller igen."); });
+    (falt[b.nyckel] = falt[b.nyckel] || []).push(inp);
+    d.appendChild(lab); d.appendChild(inp);
+    v.appendChild(spara); v.appendChild(ater); if (info) v.appendChild(info); v.appendChild(besked);
+    d.appendChild(v); lage();
     return d;
   }
 
-  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function gor(kropp, ok) {
+    $("fel").textContent = "";
+    HV.api("bildtexter", null, kropp).then(function () {
+      delete skrivs[kropp.nyckel];
+      return hamtaSparade().then(function () { ritaAlla(); $("fel").textContent = ""; visaBesked(ok); });
+    }, function (e) { $("fel").textContent = e.message.charAt(0).toUpperCase() + e.message.slice(1) + "."; });
+  }
+  function visaBesked(t) { $("lage").hidden = false; $("lage").textContent = t; setTimeout(function () { $("lage").hidden = true; }, 4000); }
 
-  function gor(kropp, besked, ok) {
-    besked.textContent = ""; $("mallfel").textContent = "";
-    HV.api("textmallar", null, kropp).then(function () {
-      return hamtaEgna().then(function () { rita(); var b = document.getElementById("m-" + kropp.nyckel.replace(/\W/g, "-")); if (b) b.parentNode.querySelector("[role=status]").textContent = ok; });
-    }, function (e) { besked.textContent = e.message.charAt(0).toUpperCase() + e.message.slice(1) + "."; });
+  function ritaAlla() {
+    var l = $("mallar"); l.textContent = ""; falt = {};
+    MALLAR.forEach(function (m) {
+      var s = el("section", "mall ruta"); s.id = "mall-" + m.id;
+      var vanster = el("div", "bild");
+      var r = ritare[m.id] = SOCIAL.ram();
+      if (!M && m.bild) { var img = document.createElement("img"); img.alt = ""; img.src = RAW + "inlagg/" + m.bild; r.el.appendChild(img); }
+      vanster.appendChild(r.el);
+      if (m.design) { var a = el("a", null, "Layouten i Claude Design"); a.href = DESIGN + m.design; a.target = "_blank"; a.rel = "noopener"; vanster.appendChild(a); }
+      var hoger = el("div");
+      var r1 = el("div", "rad1");
+      r1.appendChild(el("span", "chip " + (m.gul ? "gul" : "mork"), m.grupp));
+      r1.appendChild(el("h2", "namn", m.namn));
+      hoger.appendChild(r1);
+      hoger.appendChild(el("p", "nar", m.nar));
+      hoger.appendChild(el("h3", null, "Orden i bilden"));
+      var ord = nycklar(m);
+      if (!M) hoger.appendChild(el("p", "inga", "Bildens ord kunde inte läsas från Halkvakt-repot just nu."));
+      else if (!ord.length) hoger.appendChild(el("p", "inga", "Inga fasta ord: allt på kortet kommer ur Trafikverkets data för länet."));
+      else ord.forEach(function (b) { hoger.appendChild(ordFalt(m, b, s)); });
+      hoger.appendChild(el("h3", null, "Texten i inlägget"));
+      var t = el("div"); t.dataset.typ = m.typ; hoger.appendChild(t);
+      s.appendChild(vanster); s.appendChild(hoger); l.appendChild(s);
+      rita(m);
+    });
+    visaTexter();
   }
 
-  function hamtaEgna() {
-    return HV.api("textmallar").then(function (rader) { egna = {}; rader.forEach(function (r) { egna[r.nyckel] = r; }); kanAndra = true; });
+  // The newest real post of each kind, so the text beside the image is the text that actually went out.
+  var senaste = null;
+  function visaTexter() {
+    document.querySelectorAll("[data-typ]").forEach(function (t) {
+      var typ = t.dataset.typ;
+      if (typ === "tips") { t.appendChild(el("p", "inga", "Skrivs för varje tips, och godkänns där innan det postas.")); return; }
+      var p = senaste && senaste[typ];
+      if (!p) { t.appendChild(el("p", "meta", senaste ? "Inget inlägg av den här sorten ännu." : "Hämtar…")); return; }
+      var d = el("details"), sum = el("summary", null, "Senaste inlägget, " + SOCIAL.tid(p.tid, true) + " · visa texten");
+      var pre = el("pre", "exempel", "Hämtar…");
+      d.appendChild(sum); d.appendChild(pre); t.appendChild(d);
+      d.addEventListener("toggle", function () {
+        if (!d.open || pre.dataset.klar) return;
+        fetch(RAW + "inlagg/" + p.namn + ".json").then(function (r) { return r.json(); }).then(function (j) { pre.textContent = j.text; pre.dataset.klar = "1"; },
+          function () { pre.textContent = "Kunde inte hämta texten."; });
+      });
+      t.appendChild(el("p", "meta", "Texten skrivs av Halkvakt med siffrorna för stunden. Ett dagsläge kan ändras eller slängas under Inlägg innan passet."));
+    });
+  }
+  function hamtaSenaste() {
+    return fetch(RAW + "postat.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (postat) {
+      senaste = {};
+      Object.keys(postat).sort().forEach(function (dag) {
+        [].concat(postat[dag]).forEach(function (p) { if (p.namn && !p.kopia) senaste[p.typ] = p; });
+      });
+    }).catch(function () { senaste = {}; });
   }
 
-  function hamtaMallar() {
-    // The standard texts are on main once the change is merged; until then the branch shows them, read-only.
-    return fetch(RAW + "main/marknadsforing/mallar.json", { cache: "no-store" }).then(function (r) {
-      if (r.ok) return r.json();
-      return fetch(RAW + "claude/social-textmallar/marknadsforing/mallar.json").then(function (r2) { if (!r2.ok) throw new Error(); return r2.json(); });
+  function hamtaSparade() {
+    return HV.api("bildtexter").then(function (rader) {
+      sparade = {}; rader.forEach(function (r) { sparade[r.nyckel] = r.text; }); kanAndra = true;
     });
   }
 
   HV.sida("social", function () {
-    hamtaMallar().then(function (m) {
-      mallar = m;
-      return hamtaEgna().catch(function () {
-        kanAndra = false;
-        $("textinfo").insertAdjacentHTML("afterend", '<p class="meta">Redigeringen är inte påslagen än. Tills ändringen i Halkvakt (PR #1722) är godkänd och i drift visar sidan standardtexterna som de står i koden.</p>');
-      });
-    }).then(rita, function () { $("mallar").textContent = ""; $("mallfel").textContent = "Kunde inte hämta textmallarna."; });
+    var bild = SOCIAL.bildmall().then(function (m) { M = m; }, function () { M = null; });
+    var egna = hamtaSparade().catch(function () {
+      kanAndra = false;
+      $("lage").hidden = false;
+      $("lage").textContent = "Orden går inte att spara än. Skriv i ett fält så visar bilden hur ändringen skulle se ut, men sparandet slås på när ändringen i Halkvakt (PR #2167, FÖRSLAG DECISIONS #1082) är godkänd och i drift.";
+    });
+    Promise.all([bild, egna]).then(ritaAlla);
+    hamtaSenaste().then(function () { if (M !== undefined) { document.querySelectorAll("[data-typ]").forEach(function (t) { t.textContent = ""; }); visaTexter(); } });
   });
 })();
 </script>
