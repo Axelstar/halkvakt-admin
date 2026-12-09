@@ -4,7 +4,7 @@
 (function () {
   var RAW = "https://raw.githubusercontent.com/Axelstar/halkvakt/";
   var GRENAR = ["main"];
-  var moduler = {}, svepMall = null;
+  var moduler = {}, svepMall = null, filmMall = null;
 
   function hamta(fil) {
     var i = 0;
@@ -29,6 +29,20 @@
   /** textmallar.mjs: TEXTMALLAR, TEXT, textmallar(), fyll() — the fixed lines of the post texts (DECISIONS #1084). */
   function textmallar() { return modul("textmallar.mjs"); }
 
+  /** filmer.mjs: FILMER, langd(), SLUT — the tips' films of the app's screens (DECISIONS #1087). */
+  function filmer() { return modul("filmer.mjs"); }
+
+  /** A tip's film playing on a loop, as tipsfilm.mjs records it: film.html with the film and the product book's screenshots. */
+  function filmHtml(film) {
+    filmMall = filmMall || hamta("marknadsforing/tipsfilm/film.html");
+    return filmMall.then(function (f) {
+      var bas = '<base href="' + RAW + f.gren + '/marknadsforing/tipsfilm/">';
+      var start = "<script>visa(" + JSON.stringify(film).replace(/</g, "\\u003c") + ", " + JSON.stringify(RAW + f.gren + "/docs/produktbok/") +
+        ");Promise.all([...document.images].map(function(i){return i.decode().catch(function(){});})).then(spela);<\/script>";
+      return f.text.replace("<head>", "<head>" + bas).replace("</body>", start + "</body>");
+    });
+  }
+
   /** The swipe template with its data and the words, ready for an iframe's srcdoc. */
   function svepHtml(data) {
     svepMall = svepMall || hamta("marknadsforing/svep-mall/halkvakt-svep.html");
@@ -50,6 +64,10 @@
     setTimeout(skala, 0);
     return { el: el, visa: function (html) { f.srcdoc = html; skala(); } };
   }
+  /** The same for a 1080×1920 film. */
+  function filmRam() {
+    var r = ram(); r.el.classList.add("film"); r.el.querySelector("iframe").height = 1920; return r;
+  }
 
   // X for a tip, as posta.mjs textXTips(): the Instagram text whole if it fits, otherwise whole lines and #halkvakt last.
   function textXTips(textIg) {
@@ -69,5 +87,5 @@
     return new Date(iso).toLocaleString("sv-SE", o);
   }
 
-  window.SOCIAL = { RAW: RAW, bildmall: bildmall, textmallar: textmallar, svepHtml: svepHtml, ram: ram, textXTips: textXTips, tid: tid };
+  window.SOCIAL = { RAW: RAW, bildmall: bildmall, textmallar: textmallar, filmer: filmer, filmHtml: filmHtml, filmRam: filmRam, svepHtml: svepHtml, ram: ram, textXTips: textXTips, tid: tid };
 })();
