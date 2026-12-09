@@ -202,7 +202,7 @@
       igang = false;
       $("ejpa").hidden = false; $("taktval").hidden = true; $("nytt").hidden = true;
       $("ejpa").textContent = e.status === 404 || e.status === 500
-        ? "Tipsen är inte påslagna än. Sidan fungerar när ändringen i Halkvakt (PR #2167, FÖRSLAG DECISIONS #1082: tabellen social_tips i sql/168 och delen tips i admin-funktionen) är godkänd och i drift. Då ligger 20 förslag från Claude här och väntar."
+        ? "Tipsen är inte påslagna än. Sidan fungerar när ändringen i Halkvakt (PR #2167, DECISIONS #1082: tabellen social_tips i sql/168 och delen tips i admin-funktionen) är i drift. Då ligger 20 förslag från Claude här och väntar."
         : "Kunde inte hämta tipsen.";
       ["kon", "forslag"].forEach(function (id) { $(id).textContent = ""; });
       $("nasta").textContent = "–";

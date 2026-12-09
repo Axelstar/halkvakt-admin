@@ -115,7 +115,7 @@ button.liten.rod { color:var(--rod); }
 .ok { color:var(--gron); font:600 11px var(--mono); letter-spacing:.1em; }
 .varn { color:var(--gul); font:600 11px var(--mono); letter-spacing:.1em; }
 
-/* A post image drawn by the same code as the post (assets/social.js, Halkvakt FÖRSLAG DECISIONS #1082). */
+/* A post image drawn by the same code as the post (assets/social.js, Halkvakt DECISIONS #1082). */
 .bildram { position:relative; width:100%; aspect-ratio:1080/1350; overflow:hidden; border-radius:12px; border:1px solid var(--kant); background:var(--mark); }
 .bildram iframe { position:absolute; top:0; left:0; width:1080px; height:1350px; border:0; transform-origin:0 0; pointer-events:none; }
 .bildram img { display:block; width:100%; height:100%; object-fit:cover; }

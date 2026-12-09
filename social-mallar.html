@@ -227,7 +227,7 @@
     var egna = hamtaSparade().catch(function () {
       kanAndra = false;
       $("lage").hidden = false;
-      $("lage").textContent = "Orden går inte att spara än. Skriv i ett fält så visar bilden hur ändringen skulle se ut, men sparandet slås på när ändringen i Halkvakt (PR #2167, FÖRSLAG DECISIONS #1082) är godkänd och i drift.";
+      $("lage").textContent = "Orden går inte att spara än. Skriv i ett fält så visar bilden hur ändringen skulle se ut, men sparandet slås på när ändringen i Halkvakt (PR #2167, DECISIONS #1082) är i drift.";
     });
     Promise.all([bild, egna]).then(ritaAlla);
     hamtaSenaste().then(function () { if (M !== undefined) { document.querySelectorAll("[data-typ]").forEach(function (t) { t.textContent = ""; }); visaTexter(); } });

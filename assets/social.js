@@ -1,10 +1,9 @@
-// Shared by the social media pages (Halkvakt FÖRSLAG DECISIONS #1082): draws the post images in the browser with the same code
+// Shared by the social media pages (Halkvakt DECISIONS #1082): draws the post images in the browser with the same code
 // that draws them for posting (marknadsforing/bildmall.mjs and svep-mall in the public Halkvakt repo), so an edited word or tip
 // is seen exactly as it will be posted. raw.githubusercontent.com serves text/plain, so the module is imported from a Blob.
 (function () {
   var RAW = "https://raw.githubusercontent.com/Axelstar/halkvakt/";
-  // The image code is on main once Halkvakt PR is merged; until then the branch has it.
-  var GRENAR = ["main", "claude/social-tips-bildtexter"];
+  var GRENAR = ["main"];
   var modul = null, svepMall = null;
 
   function hamta(fil) {
