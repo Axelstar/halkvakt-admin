@@ -52,6 +52,10 @@
   .inlagg .avs i { width:28px; height:28px; border-radius:50%; background:var(--gul); display:inline-block; }
   .inlagg .txt { white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.5 var(--sans); }
   .inlagg .txt a { color:var(--gul); } .inlagg .txt .tagg { color:#8EC5FF; }
+  fieldset.foto { border:1px solid var(--kant); border-radius:10px; padding:4px 14px 14px; margin:16px 0 0; }
+  fieldset.foto legend { font:600 11px var(--mono); color:var(--dampad); text-transform:uppercase; letter-spacing:.12em; padding:0 6px; }
+  fieldset.foto .hjalp { font-size:13px; color:var(--dampad2); margin:6px 0 0; }
+  fieldset.foto .hjalp a { color:var(--gul); }
   .knappar { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
   .knappar .gul { margin-top:0; }
 </style>
@@ -121,6 +125,23 @@
           <input type="text" id="t-rub">
           <label for="t-under"><span>Texten i bilden</span><span class="n" id="n-under"></span></label>
           <textarea id="t-under" style="min-height:70px"></textarea>
+          <fieldset class="foto">
+            <legend>Foto och tal</legend>
+            <label for="t-foto"><span>Foto som bakgrund</span></label>
+            <input type="text" inputmode="url" id="t-foto" placeholder="https://images.unsplash.com/photo-…">
+            <p class="hjalp">Bara bilder från <a href="https://unsplash.com/s/photos/winter-road" target="_blank" rel="noopener">Unsplash</a> eller <a href="https://www.pexels.com/search/winter%20road/" target="_blank" rel="noopener">Pexels</a>, vars licenser tillåter det. Högerklicka på bilden och kopiera bildadressen. Tomt ger den mörka bilden.</p>
+            <label for="t-fotoav"><span>Fotograf</span><span class="n" id="n-fotoav"></span></label>
+            <input type="text" id="t-fotoav" placeholder="Namn / Unsplash">
+            <label for="t-stat"><span>Talet i bilden</span><span class="n" id="n-stat"></span></label>
+            <input type="text" id="t-stat" placeholder="72 320">
+            <label for="t-stattext"><span>Vad talet betyder</span><span class="n" id="n-stattext"></span></label>
+            <input type="text" id="t-stattext" placeholder="viltolyckor på svenska vägar 2025">
+            <label for="t-kalla"><span>Källa</span><span class="n" id="n-kalla"></span></label>
+            <input type="text" id="t-kalla" placeholder="Nationella viltolycksrådet">
+            <label for="t-kallaurl"><span>Länk till källan</span></label>
+            <input type="text" inputmode="url" id="t-kallaurl" placeholder="https://…">
+            <p class="hjalp">Ett tal kräver sin källa. Skriv också källan i texterna nedan, t.ex. <i>Källa: Nationella viltolycksrådet.</i></p>
+          </fieldset>
           <label for="t-fb"><span>Facebook</span><span class="n" id="n-fb"></span></label>
           <textarea id="t-fb" class="lang"></textarea>
           <label for="t-ig"><span>Instagram</span><span class="n" id="n-ig"></span></label>
@@ -145,7 +166,10 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var KAT = { nyhet: "Nytt i appen", sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };
-  var MAX = { rub: 60, under: 160, fb: 2200, ig: 2200 };
+  var MAX = { rub: 60, under: 160, fb: 2200, ig: 2200, fotoav: 80, stat: 12, stattext: 90, kalla: 80 };
+  // The photo and the statistic (DECISIONS #1084): field id → column. An empty field takes the value away.
+  var FOTOFALT = { "t-foto": "bakgrund", "t-fotoav": "bakgrund_av", "t-stat": "stat", "t-stattext": "stat_text", "t-kalla": "kalla", "t-kallaurl": "kalla_url" };
+  function fotoOchTal() { var o = {}; for (var id in FOTOFALT) o[FOTOFALT[id]] = $(id).value.trim(); return o; }
   var STATUS = { forslag: "Förslag", godkand: "Godkänt", postad: "Postat", slangd: "Slängt" };
   var FB_LANK = "Ladda ner Halkvakt gratis:\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app";
   var IG_LANK = "Halkvakt är gratis för iPhone och Android. Länken finns i vår profil.";
@@ -242,10 +266,10 @@
   }
 
   // ---------- The editor ----------
-  function falt() { return { kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim(), text: $("t-fb").value.trim(), text_ig: $("t-ig").value.trim() }; }
+  function falt() { return Object.assign({ kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim(), text: $("t-fb").value.trim(), text_ig: $("t-ig").value.trim() }, fotoOchTal()); }
   var ritaTimer = null;
   function uppdatera() {
-    [["rub", "t-rub"], ["under", "t-under"], ["fb", "t-fb"], ["ig", "t-ig"]].forEach(function (p) {
+    [["rub", "t-rub"], ["under", "t-under"], ["fb", "t-fb"], ["ig", "t-ig"], ["fotoav", "t-fotoav"], ["stat", "t-stat"], ["stattext", "t-stattext"], ["kalla", "t-kalla"]].forEach(function (p) {
       var n = Array.from($(p[1]).value.trim()).length; $("n-" + p[0]).textContent = n + " av " + MAX[p[0]];
       $("n-" + p[0]).className = "n" + (n > MAX[p[0]] ? " over" : "");
     });
@@ -254,9 +278,9 @@
     $("t-inlagg").innerHTML = markera(text.trim());
     document.querySelectorAll("[data-kanal]").forEach(function (f) { f.setAttribute("aria-selected", f.dataset.kanal === kanal ? "true" : "false"); });
     clearTimeout(ritaTimer);
-    ritaTimer = setTimeout(function () { if (M && ram) ram.visa(M.tipsHtml({ kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim() })); }, 150);
+    ritaTimer = setTimeout(function () { if (M && ram) ram.visa(M.tipsHtml(Object.assign({ kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim() }, fotoOchTal()))); }, 150);
   }
-  ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig"].forEach(function (id) { $(id).addEventListener("input", uppdatera); });
+  ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig"].concat(Object.keys(FOTOFALT)).forEach(function (id) { $(id).addEventListener("input", uppdatera); });
   document.querySelectorAll("[data-kanal]").forEach(function (f) { f.addEventListener("click", function () { kanal = f.dataset.kanal; uppdatera(); }); });
 
   function oppna(id) {
@@ -273,8 +297,9 @@
       t.postad ? "postat " + SOCIAL.tid(t.postad, true) : ""].filter(Boolean).join(" · ");
     var insp = $("t-insp"); insp.hidden = !t.inspiration; insp.href = t.inspiration ? "social-trender#t-" + t.inspiration : "#";
     $("t-kategori").value = t.kategori; $("t-rub").value = t.rubrik; $("t-under").value = t.underrad || ""; $("t-fb").value = t.text; $("t-ig").value = t.text_ig;
+    for (var fid in FOTOFALT) $(fid).value = t[FOTOFALT[fid]] || "";
     var andras = t.status === "forslag" || t.status === "godkand";
-    ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig"].forEach(function (x) { $(x).disabled = !andras || !igang; });
+    ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig"].concat(Object.keys(FOTOFALT)).forEach(function (x) { $(x).disabled = !andras || !igang; });
     $("godkann").hidden = !andras || !igang; $("spara").hidden = !andras || !igang; $("slang").hidden = !andras || t.id === "ny" || !igang;
     $("aterta").hidden = t.status !== "slangd" || !igang;
     $("godkann").textContent = t.status === "godkand" ? "Spara och godkänn igen" : "Godkänn och lägg i kön";
