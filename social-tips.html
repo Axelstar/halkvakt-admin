@@ -24,6 +24,8 @@
   .tips { display:flex; gap:14px; align-items:center; width:100%; text-align:left; background:none; border:0; border-top:1px dashed var(--skilje); color:var(--text); padding:12px 0; cursor:pointer; font:inherit; }
   .tips:first-child { border-top:0; }
   .tips:hover .rub { color:var(--gul); }
+  .tips .tumme { width:72px; flex:none; }
+  .tips .tumme .bildram { border-radius:8px; }
   .tips .nr { font:600 13px var(--mono); color:var(--dampad); width:26px; flex:none; text-align:right; }
   .tips .info { min-width:0; flex:1; }
   .tips .rad1 { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
@@ -42,6 +44,14 @@
   .xtext { white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.5 var(--sans); color:var(--text2); background:var(--mark); border:1px solid var(--kant); border-radius:8px; padding:10px 12px; }
   .status { font:600 11px var(--mono); letter-spacing:.06em; text-transform:uppercase; }
   .status.forslag { color:var(--text2); } .status.godkand { color:var(--gron); } .status.postad { color:var(--dampad); } .status.slangd { color:var(--rod); }
+  .flikar { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 8px; }
+  .flik { background:var(--panel); color:var(--text2); border:1px solid var(--kant); border-radius:20px; padding:6px 12px; font:500 13px var(--sans); cursor:pointer; min-height:36px; }
+  .flik[aria-selected="true"] { background:var(--upp); color:var(--text); border-color:var(--skilje); }
+  .inlagg { background:var(--mark); border:1px solid var(--kant); border-radius:12px; padding:12px 14px; }
+  .inlagg .avs { display:flex; align-items:center; gap:8px; font:600 14px var(--sans); margin-bottom:8px; }
+  .inlagg .avs i { width:28px; height:28px; border-radius:50%; background:var(--gul); display:inline-block; }
+  .inlagg .txt { white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.5 var(--sans); }
+  .inlagg .txt a { color:var(--gul); } .inlagg .txt .tagg { color:#8EC5FF; }
   .knappar { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
   .knappar .gul { margin-top:0; }
 </style>
@@ -93,7 +103,16 @@
       <h1 id="t-rubrik" style="margin-top:14px"></h1>
       <p class="meta" id="t-meta"></p>
       <div class="redigera">
-        <div id="t-bild"></div>
+        <div>
+          <div id="t-bild"></div>
+          <h2 style="margin-top:18px">Så ser inlägget ut</h2>
+          <div class="flikar" role="tablist" aria-label="Kanal">
+            <button class="flik" role="tab" data-kanal="facebook" aria-selected="true">Facebook</button>
+            <button class="flik" role="tab" data-kanal="instagram" aria-selected="false">Instagram</button>
+            <button class="flik" role="tab" data-kanal="x" aria-selected="false">X</button>
+          </div>
+          <div class="inlagg"><div class="avs"><i aria-hidden="true"></i>Halkvakt</div><div class="txt" id="t-inlagg"></div></div>
+        </div>
         <div>
           <label for="t-kategori" style="margin-top:0">Kategori</label>
           <select id="t-kategori"></select>
@@ -136,6 +155,15 @@
   });
   Object.keys(KAT).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = KAT[k]; $("t-kategori").appendChild(o); });
 
+  var kanal = "facebook", smaRamar = [];
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function markera(s) {
+    return esc(s).replace(/https?:\/\/[^\s]+/g, function (u) { return '<a href="' + u + '" target="_blank" rel="noopener">' + u + "</a>"; })
+      .replace(/(^|\s)(#[^\s#]+)/g, '$1<span class="tagg">$2</span>');
+  }
+  // Small images in the list, drawn once the image code has loaded.
+  function ritaSma() { if (M) smaRamar.forEach(function (x) { x.r.visa(M.tipsHtml(x.t)); }); }
+
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var stor = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
 
@@ -160,6 +188,8 @@
   function rad(t, nr) {
     var b = el("button", "tips"); b.type = "button";
     if (nr) b.appendChild(el("span", "nr", nr + "."));
+    var tumme = el("span", "tumme"), r = SOCIAL.ram(); tumme.appendChild(r.el); b.appendChild(tumme);
+    smaRamar.push({ r: r, t: t }); if (M) r.visa(M.tipsHtml(t));
     var info = el("span", "info"), r1 = el("span", "rad1");
     r1.appendChild(el("span", "chip mork", KAT[t.kategori] || t.kategori));
     r1.appendChild(el("span", "status " + t.status, STATUS[t.status]));
@@ -179,6 +209,7 @@
   }
 
   function ritaLista() {
+    smaRamar = [];
     $("takt").value = inst.takt; $("kl").value = inst.kl;
     var kon = alla.filter(function (t) { return t.status === "godkand"; }).sort(function (a, b) { return a.godkand < b.godkand ? -1 : 1; });
     var n = nastaTid();
@@ -218,10 +249,14 @@
       $("n-" + p[0]).className = "n" + (n > MAX[p[0]] ? " over" : "");
     });
     var x = SOCIAL.textXTips($("t-ig").value || ""); $("t-x").textContent = x; $("n-x").textContent = Array.from(x).length + " av 280";
+    var text = kanal === "facebook" ? $("t-fb").value : kanal === "instagram" ? $("t-ig").value : x;
+    $("t-inlagg").innerHTML = markera(text.trim());
+    document.querySelectorAll("[data-kanal]").forEach(function (f) { f.setAttribute("aria-selected", f.dataset.kanal === kanal ? "true" : "false"); });
     clearTimeout(ritaTimer);
     ritaTimer = setTimeout(function () { if (M && ram) ram.visa(M.tipsHtml({ kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim() })); }, 150);
   }
   ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig"].forEach(function (id) { $(id).addEventListener("input", uppdatera); });
+  document.querySelectorAll("[data-kanal]").forEach(function (f) { f.addEventListener("click", function () { kanal = f.dataset.kanal; uppdatera(); }); });
 
   function oppna(id) {
     var t = id === "ny" ? { id: "ny", kategori: "sakerhet", rubrik: "", underrad: "", text: "\n\n" + FB_LANK + "\n\n#halkvakt", text_ig: "\n\n" + IG_LANK + "\n\n#halkvakt", status: "forslag" }
@@ -281,7 +316,7 @@
   window.addEventListener("hashchange", vag);
 
   HV.sida("social", function () {
-    SOCIAL.bildmall().then(function (m) { M = m; if (oppen) uppdatera(); }, function () {});
+    SOCIAL.bildmall().then(function (m) { M = m; ritaSma(); if (oppen) uppdatera(); }, function () {});
     hamta().then(vag);
   });
 })();
