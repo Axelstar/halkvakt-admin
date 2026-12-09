@@ -4,7 +4,7 @@
 (function () {
   var RAW = "https://raw.githubusercontent.com/Axelstar/halkvakt/";
   var GRENAR = ["main"];
-  var modul = null, svepMall = null;
+  var moduler = {}, svepMall = null;
 
   function hamta(fil) {
     var i = 0;
@@ -18,13 +18,16 @@
     return nasta();
   }
 
-  /** bildmall.mjs: html(h, T), tipsHtml(t, T), BILDTEXTER, BILDTEXT, bildtexter(), KATEGORIER, TIPS_MAX. */
-  function bildmall() {
-    return modul || (modul = hamta("marknadsforing/bildmall.mjs").then(function (f) {
+  function modul(fil) {
+    return moduler[fil] || (moduler[fil] = hamta("marknadsforing/" + fil).then(function (f) {
       var url = URL.createObjectURL(new Blob([f.text], { type: "text/javascript" }));
       return import(url);
     }));
   }
+  /** bildmall.mjs: html(h, T), tipsHtml(t, T), BILDTEXTER, BILDTEXT, bildtexter(), KATEGORIER, TIPS_MAX, FOTOVARDAR. */
+  function bildmall() { return modul("bildmall.mjs"); }
+  /** textmallar.mjs: TEXTMALLAR, TEXT, textmallar(), fyll() — the fixed lines of the post texts (DECISIONS #1084). */
+  function textmallar() { return modul("textmallar.mjs"); }
 
   /** The swipe template with its data and the words, ready for an iframe's srcdoc. */
   function svepHtml(data) {
@@ -66,5 +69,5 @@
     return new Date(iso).toLocaleString("sv-SE", o);
   }
 
-  window.SOCIAL = { RAW: RAW, bildmall: bildmall, svepHtml: svepHtml, ram: ram, textXTips: textXTips, tid: tid };
+  window.SOCIAL = { RAW: RAW, bildmall: bildmall, textmallar: textmallar, svepHtml: svepHtml, ram: ram, textXTips: textXTips, tid: tid };
 })();

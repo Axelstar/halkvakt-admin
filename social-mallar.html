@@ -29,6 +29,10 @@
   .ord .andrad { font:600 11px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--gul); }
   .inga { color:var(--text2); font-size:14px; margin:0; }
   details summary { cursor:pointer; color:var(--text2); font-size:14px; min-height:36px; display:flex; align-items:center; }
+  .ord textarea { width:100%; min-height:64px; resize:vertical; font:15px/1.45 var(--sans); }
+  .ord .fel-text { color:var(--rod); }
+  .ord .falt { font-size:13px; color:var(--dampad2); margin:6px 0 0; }
+  .ord .falt code { font:12px var(--mono); color:var(--text2); }
   pre.exempel { font:13px/1.5 var(--sans); color:var(--text2); background:var(--mark); border:1px solid var(--kant); border-radius:8px; padding:10px 12px; white-space:pre-wrap; overflow-wrap:anywhere; margin:6px 0 0; }
 </style>
 </head>
@@ -39,7 +43,7 @@
   <div id="hv-innehall" hidden>
     <h1><b>HALKVAKT</b>Sociala medier</h1>
     <nav class="undermeny" aria-label="Sociala medier"><a href="social">Regler</a><a href="social-inlagg">Inlägg</a><a href="social-tips">Tips</a><a href="social-trender">Trendar</a><a href="social-mallar" aria-current="page">Mallar</a></nav>
-    <p class="ingress">En ruta per bild: bilden till vänster, och till höger orden i bilden och texten som följer med inlägget. Skriv i ett fält, så ritas bilden om direkt. Ett sparat ord gäller från nästa inlägg. Siffrorna, länen och klockslagen skrivs alltid av Halkvakt.</p>
+    <p class="ingress">En ruta per bild: bilden till vänster, och till höger orden i bilden och texten som följer med inlägget. Skriv i ett fält, så ritas bilden om direkt. Ett sparat ord gäller från nästa inlägg. Siffrorna, länen och klockslagen skrivs alltid av Halkvakt: i textraderna står de som <code>{fält}</code>, och de rader som står i varje inlägg finns i rutan sist.</p>
     <p class="lapp-notis" id="lage" hidden></p>
     <div class="fel" id="fel" role="alert"></div>
     <div id="mallar"><p class="meta">Hämtar…</p></div>
@@ -53,6 +57,8 @@
   var DESIGN = "https://claude.ai/artifact/EfHvJHHM9Ff7m3exye89wD#artboard-";
   var $ = function (id) { return document.getElementById(id); };
   var M = null;                 // bildmall.mjs, or null when it cannot be loaded
+  var TM = null;                // textmallar.mjs, or null when it cannot be loaded (DECISIONS #1084)
+  var sparadeText = {}, kanAndraText = false;
   var sparade = {}, kanAndra = false, falt = {}, ritare = {};
 
   // Example data for each template. Every number here is an example; in a real post Halkvakt writes them.
@@ -102,6 +108,9 @@
       nar: "Halkvakts egna inlägg om appen och säker körning. Rubriken och texten skrivs för varje tips under Tips.",
       rita: function (T) { return M.tipsHtml({ kategori: "sakerhet", rubrik: "Bron fryser först", underrad: "Vägbanan på en bro kan vara hal fast vägen före är torr." }, T); } }
   ];
+  // The lines that stand in every post have their own box after the images.
+  var ALLA = { id: "alla", namn: "Texten i alla inlägg", grupp: "Alla",
+    nar: "Raderna som står i varje inlägg från Halkvakt live: länken, appen, oberoende-raden, taggarna och slutet på X. Tipsen skrivs för sig under Tips." };
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
@@ -151,6 +160,63 @@
     return d;
   }
 
+  // One fixed line of the post text (textmallar.mjs). A line may hold line breaks and its own {fields}, and nothing else.
+  function textFalt(t) {
+    var d = el("div", "ord"), id = "t-" + t.nyckel.replace(/\W/g, "-");
+    var lab = el("label"); lab.htmlFor = id; lab.appendChild(el("span", null, t.namn));
+    var n = el("span", "n"); lab.appendChild(n);
+    var inp = document.createElement("textarea"); inp.id = id; inp.rows = Math.min(5, t.text.split("\n").length + 1);
+    inp.value = sparadeText[t.nyckel] != null ? sparadeText[t.nyckel] : t.text;
+    var faltRad = el("p", "falt"), namn = Object.keys(t.falt);
+    if (namn.length) {
+      faltRad.appendChild(document.createTextNode("Halkvakt fyller i: "));
+      namn.forEach(function (k, i) {
+        if (i) faltRad.appendChild(document.createTextNode(", "));
+        faltRad.appendChild(el("code", null, "{" + k + "}")); faltRad.appendChild(document.createTextNode(" " + t.falt[k]));
+      });
+    } else faltRad.textContent = "Inga fält: raden står som den är skriven.";
+    var v = el("div", "verktyg");
+    var spara = el("button", "gul", "Spara"); spara.type = "button";
+    var ater = el("button", "liten", "Återställ standardraden"); ater.type = "button";
+    var info = sparadeText[t.nyckel] != null ? el("span", "andrad", "Ändrad") : null;
+    var besked = el("span", "meta"); besked.setAttribute("role", "status");
+    function felet() {
+      var s = inp.value.trim(), lang = Array.from(s).length;
+      if (!s) return "Raden får inte vara tom.";
+      if (lang > t.max) return "Högst " + t.max + " tecken.";
+      var okand = (s.match(/\{(\w+)\}/g) || []).map(function (x) { return x.slice(1, -1); }).filter(function (k) { return !(k in t.falt); });
+      if (okand.length) return "Fältet {" + okand[0] + "} finns inte i den här raden.";
+      return t.krav && !new RegExp(t.krav.re, "i").test(s) ? "Raden " + t.krav.vad + "." : "";
+    }
+    function lage() {
+      var lang = Array.from(inp.value.trim()).length, nu = sparadeText[t.nyckel] != null ? sparadeText[t.nyckel] : t.text, f = felet();
+      n.textContent = lang + " av " + t.max; n.className = "n" + (lang > t.max ? " over" : "");
+      besked.textContent = f; besked.className = f ? "meta fel-text" : "meta";
+      spara.hidden = !kanAndraText || inp.value.trim() === nu; spara.disabled = !!f;
+      ater.hidden = !kanAndraText || sparadeText[t.nyckel] == null;
+    }
+    inp.addEventListener("input", lage);
+    spara.addEventListener("click", function () { gorText({ gor: "spara", nyckel: t.nyckel, text: inp.value.trim() }, "Sparad. Gäller från nästa inlägg."); });
+    ater.addEventListener("click", function () { gorText({ gor: "aterstall", nyckel: t.nyckel }, "Standardraden gäller igen."); });
+    d.appendChild(lab); d.appendChild(inp); d.appendChild(faltRad);
+    v.appendChild(spara); v.appendChild(ater); if (info) v.appendChild(info); v.appendChild(besked);
+    d.appendChild(v); lage();
+    return d;
+  }
+  function textrader(id) { return TM ? TM.TEXTMALLAR.filter(function (t) { return t.mall === id; }) : []; }
+
+  function gorText(kropp, ok) {
+    $("fel").textContent = "";
+    HV.api("textmallar", null, kropp).then(function () {
+      return hamtaSparadeText().then(function () { ritaAlla(); visaBesked(ok); });
+    }, function (e) { $("fel").textContent = e.message.charAt(0).toUpperCase() + e.message.slice(1) + "."; });
+  }
+  function hamtaSparadeText() {
+    return HV.api("textmallar").then(function (rader) {
+      sparadeText = {}; rader.forEach(function (r) { sparadeText[r.nyckel] = r.text; }); kanAndraText = true;
+    });
+  }
+
   function gor(kropp, ok) {
     $("fel").textContent = "";
     HV.api("bildtexter", null, kropp).then(function () {
@@ -181,10 +247,17 @@
       else if (!ord.length) hoger.appendChild(el("p", "inga", "Inga fasta ord: allt på kortet kommer ur Trafikverkets data för länet."));
       else ord.forEach(function (b) { hoger.appendChild(ordFalt(m, b, s)); });
       hoger.appendChild(el("h3", null, "Texten i inlägget"));
+      textrader(m.id).forEach(function (t) { hoger.appendChild(textFalt(t)); });
       var t = el("div"); t.dataset.typ = m.typ; hoger.appendChild(t);
       s.appendChild(vanster); s.appendChild(hoger); l.appendChild(s);
       rita(m);
     });
+    var a = el("section", "ruta"); a.id = "mall-alla";
+    var r1 = el("div", "rad1"); r1.appendChild(el("span", "chip mork", ALLA.grupp)); r1.appendChild(el("h2", "namn", ALLA.namn));
+    var hel = el("div", "mall"); hel.style.display = "block"; hel.appendChild(r1); hel.appendChild(el("p", "nar", ALLA.nar));
+    if (!TM) hel.appendChild(el("p", "inga", "Textraderna kunde inte läsas från Halkvakt-repot just nu."));
+    else textrader("alla").forEach(function (t) { hel.appendChild(textFalt(t)); });
+    a.appendChild(hel); l.appendChild(a);
     visaTexter();
   }
 
@@ -224,12 +297,14 @@
 
   HV.sida("social", function () {
     var bild = SOCIAL.bildmall().then(function (m) { M = m; }, function () { M = null; });
+    var text = SOCIAL.textmallar().then(function (m) { TM = m; }, function () { TM = null; });
+    var egnaText = hamtaSparadeText().catch(function () { kanAndraText = false; });
     var egna = hamtaSparade().catch(function () {
       kanAndra = false;
       $("lage").hidden = false;
       $("lage").textContent = "Orden går inte att spara än. Skriv i ett fält så visar bilden hur ändringen skulle se ut, men sparandet slås på när ändringen i Halkvakt (PR #2167, DECISIONS #1082) är i drift.";
     });
-    Promise.all([bild, egna]).then(ritaAlla);
+    Promise.all([bild, text, egna, egnaText]).then(ritaAlla);
     hamtaSenaste().then(function () { if (M !== undefined) { document.querySelectorAll("[data-typ]").forEach(function (t) { t.textContent = ""; }); visaTexter(); } });
   });
 })();
