@@ -60,7 +60,7 @@
   <div id="hv-innehall" hidden>
     <div id="vy-lista">
       <h1><b>HALKVAKT</b>Sociala medier</h1>
-      <nav class="undermeny" aria-label="Sociala medier"><a href="social">Regler</a><a href="social-inlagg" aria-current="page">Inlägg</a><a href="social-mallar">Mallar</a></nav>
+      <nav class="undermeny" aria-label="Sociala medier"><a href="social">Regler</a><a href="social-inlagg" aria-current="page">Inlägg</a><a href="social-tips">Tips</a><a href="social-mallar">Mallar</a></nav>
 
       <div class="ruta">
         <h2>Kommande</h2>
@@ -149,9 +149,10 @@
   var TZ = "Europe/Stockholm";
   var TYPER = {
     smhi: ["SMHI-varning", true], forsta: ["Höstens första", true], forandring: ["Stor förändring", false],
-    kallaste: ["Höstens kallaste", false], vecka: ["Veckan på vägarna", false], svep: ["Svepinlägget", false], lista: ["Morgonlistan", false]
+    kallaste: ["Höstens kallaste", false], vecka: ["Veckan på vägarna", false], svep: ["Svepinlägget", false], lista: ["Morgonlistan", false],
+    tips: ["Tips", false]
   };
-  var PASS = { morgon: "morgon", lunch: "lunch", kvall: "kväll", live: "larm" };
+  var PASS = { morgon: "morgon", lunch: "lunch", kvall: "kväll", live: "larm", tips: "tips" };
   // The pulse clock starts the three day passes at these UTC times (halkvakt-live.yml).
   var PASSTIDER = [[4, 50], [10, 50], [15, 50]];
   var SIDA = 20;
