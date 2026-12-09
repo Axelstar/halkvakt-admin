@@ -25,6 +25,17 @@
   .tips:first-child { border-top:0; }
   .tips:hover .rub { color:var(--gul); }
   .tips .tumme { width:72px; flex:none; }
+  /* Ordering the proposals (Halkvakt DECISIONS #1090): a handle to drag, and arrows for the keyboard. */
+  .dragrad { display:flex; align-items:center; gap:6px; border-top:1px dashed var(--skilje); background:var(--panel); }
+  .dragrad:first-child { border-top:0; }
+  .dragrad .tips { border-top:0; }
+  .dragrad.drar { opacity:.85; box-shadow:0 10px 30px rgba(0,0,0,.5); border-radius:10px; position:relative; z-index:2; }
+  .handtag { flex:none; width:36px; min-height:64px; display:flex; align-items:center; justify-content:center; color:var(--dampad); cursor:grab; touch-action:none; font:600 18px var(--mono); user-select:none; border-radius:8px; }
+  .handtag:hover { color:var(--text); background:var(--upp); }
+  .drar .handtag { cursor:grabbing; }
+  .pilar { flex:none; display:flex; flex-direction:column; gap:2px; }
+  .pilar button { background:none; border:1px solid var(--kant); color:var(--dampad); border-radius:6px; width:30px; height:26px; cursor:pointer; font:12px var(--mono); padding:0; }
+  .pilar button:hover { color:var(--text); border-color:var(--skilje); }
   .tips .tumme .bildram { border-radius:8px; }
   .tips .nr { font:600 13px var(--mono); color:var(--dampad); width:26px; flex:none; text-align:right; }
   .tips .info { min-width:0; flex:1; }
@@ -92,7 +103,9 @@
       <div class="ruta sektion">
         <div class="verktyg" style="justify-content:space-between"><h2 style="margin:0">Förslag</h2><button class="liten" type="button" id="nytt">Nytt förslag</button></div>
         <div class="filter" id="filter" role="group" aria-label="Kategori" style="margin-top:12px"></div>
+        <p class="meta" style="margin:0 0 8px">Dra i ⋮⋮ eller använd pilarna för att ändra ordningen. Ändrade förslag hamnar överst tills du ordnar dem själv.</p>
         <div id="forslag"><p class="meta">Hämtar…</p></div>
+        <p class="meta" id="ordningsbesked" role="status" style="margin-top:8px"></p>
       </div>
 
       <div class="ruta sektion">
@@ -264,6 +277,7 @@
     var info = el("span", "info"), r1 = el("span", "rad1");
     r1.appendChild(el("span", "chip mork", KAT[t.kategori] || t.kategori));
     if (t.film) r1.appendChild(el("span", "chip", "▶ Film"));
+    if (t.status === "forslag" && redigerad(t)) r1.appendChild(el("span", "chip", "Ändrad " + SOCIAL.tid(t.andrad, true)));
     r1.appendChild(el("span", "status " + t.status, STATUS[t.status]));
     var meta = t.status === "postad" ? "postat " + SOCIAL.tid(t.postad, true) : t.status === "godkand" ? "av " + (t.godkand_av || "") : "från " + (t.foreslagen_av || "okänd");
     r1.appendChild(el("span", "meta", meta));
@@ -274,10 +288,64 @@
     return b;
   }
 
-  function lista(id, rader, tom, numrera) {
+  function lista(id, rader, tom, numrera, ordna) {
     var l = $(id); l.textContent = "";
     if (!rader.length) { l.appendChild(el("p", "tom", tom)); return; }
-    rader.forEach(function (t, i) { l.appendChild(rad(t, numrera ? i + 1 : 0)); });
+    rader.forEach(function (t, i) { l.appendChild(ordna ? dragrad(t, l) : rad(t, numrera ? i + 1 : 0)); });
+  }
+
+  // ---------- The proposals' order (Halkvakt sql/176, DECISIONS #1090) ----------
+  // A proposal someone has edited (not Claude, not the startbank, not a migration) counts as edited.
+  function redigerad(t) { return !!(t.andrad && t.andrad_av && t.andrad_av.indexOf("@") > 0); }
+  // Ordered ones first in their order; then, without an order, the edited ones (latest first) and then the newest.
+  function forslagsordning(a, b) {
+    var oa = a.ordning != null, ob = b.ordning != null;
+    if (oa !== ob) return oa ? -1 : 1;
+    if (oa && a.ordning !== b.ordning) return a.ordning - b.ordning;
+    var ra = redigerad(a), rb = redigerad(b);
+    if (ra !== rb) return ra ? -1 : 1;
+    if (ra && a.andrad !== b.andrad) return a.andrad > b.andrad ? -1 : 1;
+    return b.id - a.id;
+  }
+  function dragrad(t, l) {
+    var w = el("div", "dragrad"); w.dataset.id = t.id;
+    var h = el("span", "handtag", "⋮⋮"); h.title = "Dra för att flytta"; h.setAttribute("aria-hidden", "true");
+    var p = el("span", "pilar"), upp = el("button", null, "↑"), ned = el("button", null, "↓");
+    upp.type = ned.type = "button"; upp.setAttribute("aria-label", "Flytta upp"); ned.setAttribute("aria-label", "Flytta ned");
+    upp.addEventListener("click", function () { if (w.previousElementSibling) { l.insertBefore(w, w.previousElementSibling); sparaOrdning(l); upp.focus(); } });
+    ned.addEventListener("click", function () { if (w.nextElementSibling) { l.insertBefore(w.nextElementSibling, w); sparaOrdning(l); ned.focus(); } });
+    p.appendChild(upp); p.appendChild(ned);
+    w.appendChild(h); w.appendChild(rad(t, 0)); w.appendChild(p);
+    h.addEventListener("pointerdown", function (e) {
+      // Listened for on the window: moving the row in the page would drop a pointer capture on the handle.
+      e.preventDefault(); w.classList.add("drar");
+      var flytt = function (ev) {
+        var syskon = [].filter.call(l.children, function (x) { return x !== w; }), fore = null;
+        for (var i = 0; i < syskon.length; i++) { var r = syskon[i].getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) { fore = syskon[i]; break; } }
+        if (fore !== w.nextElementSibling) l.insertBefore(w, fore);
+      };
+      var slut = function () {
+        w.classList.remove("drar"); window.removeEventListener("pointermove", flytt); window.removeEventListener("pointerup", slut); window.removeEventListener("pointercancel", slut);
+        sparaOrdning(l);
+      };
+      window.addEventListener("pointermove", flytt); window.addEventListener("pointerup", slut); window.addEventListener("pointercancel", slut);
+    });
+    return w;
+  }
+  // Saves the whole list of proposals in the new order. With a category chosen, only that category moved, so the others keep
+  // their places around it.
+  var sparad = "";
+  function sparaOrdning(l) {
+    var synliga = [].map.call(l.children, function (x) { return Number(x.dataset.id); });
+    var alla2 = alla.filter(function (t) { return t.status === "forslag"; }).sort(forslagsordning).map(function (t) { return t.id; });
+    var lucka = alla2.map(function (id) { return synliga.indexOf(id) >= 0 ? null : id; }), k = 0;
+    var ider = lucka.map(function (id) { return id === null ? synliga[k++] : id; });
+    if (ider.join() === sparad) return;
+    sparad = ider.join();
+    ider.forEach(function (id, i) { var t = alla.filter(function (x) { return x.id === id; })[0]; if (t) t.ordning = i + 1; });
+    $("ordningsbesked").textContent = "Sparar ordningen…";
+    HV.api("tips", null, { gor: "ordning", ider: ider }).then(function () { $("ordningsbesked").textContent = "Ordningen är sparad."; },
+      function (e) { $("ordningsbesked").textContent = "Ordningen sparades inte: " + e.message + "."; });
   }
 
   function ritaLista() {
@@ -295,7 +363,7 @@
       b.addEventListener("click", function () { filter = k[0]; ritaLista(); });
       f.appendChild(b);
     });
-    lista("forslag", alla.filter(function (t) { return t.status === "forslag" && (!filter || t.kategori === filter); }), "Inga förslag i den här kategorin.");
+    lista("forslag", alla.filter(function (t) { return t.status === "forslag" && (!filter || t.kategori === filter); }).sort(forslagsordning), "Inga förslag i den här kategorin.", false, igang);
     lista("postade", alla.filter(function (t) { return t.status === "postad"; }), "Inget postat än.");
     lista("slangda", alla.filter(function (t) { return t.status === "slangd"; }), "Inget slängt.");
   }
