@@ -64,9 +64,34 @@
     setTimeout(skala, 0);
     return { el: el, visa: function (html) { f.srcdoc = html; skala(); } };
   }
-  /** The same for a 1080×1920 film. */
-  function filmRam() {
-    var r = ram(); r.el.classList.add("film"); r.el.querySelector("iframe").height = 1920; return r;
+  /** The same for a 1080×1920 film, with controls under it (Malin 9/12): play and pause, the time, a slider and back to the
+   *  start, steered through messages to film.html's spela(). */
+  function filmRam(omslagTid) {
+    var r = ram(), f = r.el.querySelector("iframe"); r.el.classList.add("film"); f.height = 1920;
+    var hel = document.createElement("div"), k = document.createElement("div"); k.className = "filmkontroll";
+    var spela = document.createElement("button"), start = document.createElement("button"), reg = document.createElement("input"), tidT = document.createElement("span");
+    spela.type = start.type = "button"; spela.className = start.className = "liten";
+    spela.textContent = "Pausa"; start.textContent = "Till start"; reg.type = "range"; reg.min = 0; reg.step = 0.05; reg.value = 0;
+    reg.setAttribute("aria-label", "Var i filmen"); tidT.className = "meta";
+    // The frame Instagram and Facebook show in the feed (filmer.mjs omslagTid).
+    var omslag = document.createElement("button"); omslag.type = "button"; omslag.className = "liten"; omslag.textContent = "Omslaget i flödet";
+    omslag.addEventListener("click", function () { skicka({ typ: "paus" }); skicka({ typ: "till", t: omslagTid || 0 }); });
+    k.appendChild(spela); k.appendChild(start); k.appendChild(omslag); k.appendChild(reg); k.appendChild(tidT);
+    hel.appendChild(r.el); hel.appendChild(k);
+    var paus = false, drar = false;
+    function skicka(d) { if (f.contentWindow) f.contentWindow.postMessage(d, "*"); }
+    function sek(x) { return x.toFixed(1).replace(".", ","); }
+    window.addEventListener("message", function (e) {
+      if (e.source !== f.contentWindow || !e.data || e.data.typ !== "tid") return;
+      reg.max = e.data.langd; if (!drar) reg.value = e.data.t;
+      paus = e.data.paus; spela.textContent = paus ? "Spela" : "Pausa";
+      tidT.textContent = sek(e.data.t) + " / " + sek(e.data.langd) + " s";
+    });
+    spela.addEventListener("click", function () { skicka({ typ: paus ? "spela" : "paus" }); });
+    start.addEventListener("click", function () { skicka({ typ: "paus" }); skicka({ typ: "till", t: 0 }); });
+    reg.addEventListener("input", function () { drar = true; skicka({ typ: "paus" }); skicka({ typ: "till", t: Number(reg.value) }); });
+    reg.addEventListener("change", function () { drar = false; });
+    return { el: hel, visa: r.visa };
   }
 
   // X for a tip, as posta.mjs textXTips(): the Instagram text whole if it fits, otherwise whole lines and #halkvakt last.
