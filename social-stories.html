@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Stories · Sociala medier · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .filter { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px; }
+  .filter button { background:var(--panel); color:var(--text2); border:1px solid var(--kant); border-radius:20px; padding:6px 12px; font:500 13px var(--sans); cursor:pointer; min-height:36px; }
+  .filter button[aria-pressed="true"] { background:var(--upp); color:var(--text); border-color:var(--skilje); }
+  .sf { display:flex; gap:12px; align-items:flex-start; width:100%; text-align:left; background:none; border:0; border-top:1px dashed var(--skilje); padding:14px 0; color:var(--text); cursor:pointer; font:inherit; }
+  .sf:first-child { border-top:0; }
+  .sf .svar { flex:none; font:600 11px var(--mono); letter-spacing:.08em; padding:3px 8px; border-radius:6px; margin-top:3px; }
+  .svar.sant { background:rgba(31,178,90,.18); color:var(--gron); } .svar.falskt { background:rgba(255,138,122,.16); color:var(--rod); }
+  .sf b { font:600 16px var(--sans); display:block; }
+  .sf .meta { display:block; margin-top:4px; }
+  .redigera { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; margin-top:14px; }
+  @media (max-width:860px) { .redigera { grid-template-columns:1fr; } }
+  .stories { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .stories figure { margin:0; }
+  .stories canvas { width:100%; aspect-ratio:1080/1920; border-radius:12px; border:1px solid var(--kant); display:block; background:var(--mark); }
+  .stories figcaption { font:12px var(--mono); color:var(--dampad); margin-top:6px; }
+  .val2 { display:flex; gap:16px; margin-top:6px; }
+  .val2 label { display:flex; gap:6px; align-items:center; margin:0; font:500 15px var(--sans); color:var(--text); }
+  .redigera label { display:flex; justify-content:space-between; gap:10px; }
+  .redigera label .n.over { color:var(--rod); }
+  .knappar { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  .knappar .gul, .knappar button { margin-top:0; }
+  ol.gor { margin:8px 0 0; padding-left:20px; color:var(--text2); font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
+  <div id="hv-innehall" hidden>
+    <h1><b>HALKVAKT</b>Sociala medier</h1>
+    <nav class="undermeny" aria-label="Sociala medier"><a href="social">Regler</a><a href="social-inlagg">Inlägg</a><a href="social-tips">Tips</a><a href="social-stories" aria-current="page">Stories</a><a href="social-trender">Trendar</a><a href="social-mallar">Mallar</a><a href="social-bilder">Bilder</a></nav>
+    <div id="vy-lista">
+      <p class="ingress">Sant eller falskt: ett påstående om trafiksäkerhet som många tror på, eller inte tror på, som två stories. Frågan postas med Instagrams omröstning, och svaret kommer i nästa story med källan. Instagram låter inga program sätta en omröstning på en story, så du postar båda från telefonen. Inget postas av sig självt.</p>
+      <p class="lapp-notis" id="ejpa" hidden></p>
+      <div class="ruta">
+        <div class="filter" id="filter" role="group" aria-label="Status"></div>
+        <div id="lista"><p class="meta">Hämtar…</p></div>
+        <div class="knappar"><button class="gul" type="button" id="nytt">Nytt påstående</button></div>
+      </div>
+    </div>
+    <div id="vy-sf" hidden>
+      <div class="verktyg"><button class="liten" type="button" id="tillbaka">Alla påståenden</button></div>
+      <p class="meta" id="s-meta" style="margin-top:12px"></p>
+      <div class="redigera">
+        <div>
+          <div class="stories">
+            <figure><canvas id="c-fraga"></canvas><figcaption>1. Frågan · lägg omröstningen på den tomma ytan</figcaption></figure>
+            <figure><canvas id="c-svar"></canvas><figcaption>2. Svaret</figcaption></figure>
+          </div>
+          <div class="ruta" id="sa-postar" style="margin-top:14px" hidden>
+            <h2>Så postar du</h2>
+            <ol class="gor">
+              <li>Ladda ner båda bilderna.</li>
+              <li>I Instagram: ny story med frågan. Lägg till klistermärket Omröstning med svaren Sant och Falskt, på den tomma ytan längst ned.</li>
+              <li>Lägg svaret som nästa story direkt efter, eller några timmar senare.</li>
+              <li>Tryck Markera som postad här, så räknas fotot som använt.</li>
+            </ol>
+            <div class="knappar">
+              <button class="liten" type="button" id="ladda-fraga">Ladda ner frågan</button>
+              <button class="liten" type="button" id="ladda-svar">Ladda ner svaret</button>
+              <button class="gul" type="button" id="postad">Markera som postad</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label for="s-pastaende"><span>Påståendet</span><span class="n" id="n-pastaende"></span></label>
+          <textarea id="s-pastaende" style="min-height:80px"></textarea>
+          <label>Svaret</label>
+          <div class="val2"><label><input type="radio" name="s-svar" value="sant"> Sant</label><label><input type="radio" name="s-svar" value="falskt"> Falskt</label></div>
+          <label for="s-forklaring"><span>Förklaringen</span><span class="n" id="n-forklaring"></span></label>
+          <textarea id="s-forklaring" style="min-height:100px"></textarea>
+          <label for="s-kalla"><span>Källa</span><span class="n" id="n-kalla"></span></label>
+          <input type="text" id="s-kalla" placeholder="Trafikverket">
+          <label for="s-kallaurl">Länk till källan</label>
+          <input type="text" inputmode="url" id="s-kallaurl" placeholder="https://…">
+          <label for="s-tema">Foton ur bildbanken</label>
+          <select id="s-tema"></select>
+          <label style="justify-content:flex-start;gap:10px"><input type="checkbox" id="s-visabild"> <span>Visa fotot (annars mörk bakgrund)</span></label>
+          <div class="knappar">
+            <button class="gul" type="button" id="godkann">Godkänn</button>
+            <button class="liten" type="button" id="spara">Spara utan att godkänna</button>
+            <button class="liten rod" type="button" id="slang">Släng</button>
+            <button class="liten" type="button" id="aterta" hidden>Ta tillbaka</button>
+          </div>
+          <div class="fel" id="s-fel" role="alert"></div>
+          <p class="meta" id="s-klart" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script src="assets/social.js"></script>
+<script src="assets/story.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var STATUS = { forslag: "Förslag", godkand: "Godkänt", postad: "Postat", slangd: "Slängt" };
+  var FILTER = [["forslag", "Förslag"], ["godkand", "Godkända"], ["postad", "Postade"], ["slangd", "Slängda"]];
+  var MAX = { pastaende: 140, forklaring: 260, kalla: 80 };
+  var alla = [], bilder = [], filter = "forslag", oppen = null, igang = false, timer = null, fotot = null;
+  Object.keys(SOCIAL.TEMAN).forEach(function (k) { var o = el("option", null, SOCIAL.TEMAN[k]); o.value = k; $("s-tema").appendChild(o); });
+  FILTER.forEach(function (f) {
+    var b = el("button", null, f[1]); b.type = "button"; b.dataset.f = f[0];
+    b.addEventListener("click", function () { filter = f[0]; ritaLista(); }); $("filter").appendChild(b);
+  });
+  function stor(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  function ritaLista() {
+    [].forEach.call($("filter").children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.f === filter)); b.textContent = b.textContent.replace(/ \d+$/, "") + " " + alla.filter(function (s) { return s.status === b.dataset.f; }).length; });
+    var l = $("lista"); l.textContent = "";
+    var urval = alla.filter(function (s) { return s.status === filter; });
+    if (!urval.length) l.appendChild(el("p", "meta", "Inga här."));
+    urval.forEach(function (s) {
+      var b = el("button", "sf"); b.type = "button";
+      b.appendChild(el("span", "svar " + (s.sant ? "sant" : "falskt"), s.sant ? "SANT" : "FALSKT"));
+      var t = el("span"); t.appendChild(el("b", null, s.pastaende));
+      t.appendChild(el("span", "meta", "Källa: " + s.kalla + " · " + (SOCIAL.TEMAN[s.tema] || s.tema) + (s.postad ? " · postat " + SOCIAL.tid(s.postad, true) : "")));
+      b.appendChild(t);
+      b.addEventListener("click", function () { location.hash = "sf:" + s.id; });
+      l.appendChild(b);
+    });
+  }
+
+  function falt() {
+    var svar = document.querySelector('input[name="s-svar"]:checked');
+    return { pastaende: $("s-pastaende").value.trim(), sant: svar ? svar.value === "sant" : undefined, forklaring: $("s-forklaring").value.trim(),
+      kalla: $("s-kalla").value.trim(), kalla_url: $("s-kallaurl").value.trim(), tema: $("s-tema").value, visa_bild: $("s-visabild").checked };
+  }
+  // The photo: the theme's next one, or for a posted story the one it used.
+  function rita() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      var f = falt(), n = oppen && oppen.status === "postad" ? (oppen.bakgrund ? { url: oppen.bakgrund } : null) : SOCIAL.nastaBild(bilder, f.tema);
+      fotot = f.visa_bild && n ? n.url : null;
+      var s = { pastaende: f.pastaende || "…", sant: f.sant !== false, forklaring: f.forklaring || "…", kalla: f.kalla || "…" };
+      STORY.rita($("c-fraga"), s, "fraga", fotot); STORY.rita($("c-svar"), s, "svar", fotot);
+      Object.keys(MAX).forEach(function (k) { var n2 = $("s-" + k).value.trim().length; $("n-" + k).textContent = n2 + " av " + MAX[k]; $("n-" + k).className = "n" + (n2 > MAX[k] ? " over" : ""); });
+    }, 120);
+  }
+  ["s-pastaende", "s-forklaring", "s-kalla", "s-kallaurl", "s-tema", "s-visabild"].forEach(function (id) { $(id).addEventListener("input", rita); });
+  document.querySelectorAll('input[name="s-svar"]').forEach(function (r) { r.addEventListener("change", rita); });
+
+  function oppna(id) {
+    var s = id === "ny" ? { id: "ny", pastaende: "", sant: null, forklaring: "", kalla: "", kalla_url: "", tema: "vintervag", visa_bild: true, status: "forslag" }
+      : alla.filter(function (x) { return String(x.id) === id; })[0];
+    if (!s) return visaLista();
+    oppen = s; $("vy-lista").hidden = true; $("vy-sf").hidden = false; $("s-fel").textContent = ""; $("s-klart").textContent = "";
+    $("s-meta").textContent = s.id === "ny" ? "Nytt påstående. Skriv det som många tror, och svaret med en källa du har läst." : [STATUS[s.status],
+      "föreslaget av " + (s.foreslagen_av || "okänd") + " " + SOCIAL.tid(s.skapad, true),
+      s.godkand ? "godkänt av " + s.godkand_av + " " + SOCIAL.tid(s.godkand, true) : "",
+      s.postad ? "postat av " + s.postad_av + " " + SOCIAL.tid(s.postad, true) : ""].filter(Boolean).join(" · ");
+    $("s-pastaende").value = s.pastaende; $("s-forklaring").value = s.forklaring; $("s-kalla").value = s.kalla; $("s-kallaurl").value = s.kalla_url || "";
+    $("s-tema").value = s.tema; $("s-visabild").checked = s.visa_bild !== false;
+    document.querySelectorAll('input[name="s-svar"]').forEach(function (r) { r.checked = s.sant === null ? false : r.value === (s.sant ? "sant" : "falskt"); });
+    var andras = (s.status === "forslag" || s.status === "godkand") && igang;
+    ["s-pastaende", "s-forklaring", "s-kalla", "s-kallaurl", "s-tema", "s-visabild"].forEach(function (x) { $(x).disabled = !andras; });
+    document.querySelectorAll('input[name="s-svar"]').forEach(function (r) { r.disabled = !andras; });
+    $("godkann").hidden = !andras; $("spara").hidden = !andras; $("slang").hidden = !andras || s.id === "ny"; $("aterta").hidden = s.status !== "slangd" || !igang;
+    $("godkann").textContent = s.status === "godkand" ? "Spara och godkänn igen" : "Godkänn";
+    $("sa-postar").hidden = !(s.status === "godkand" || s.status === "postad");
+    $("postad").hidden = s.status !== "godkand";
+    rita(); window.scrollTo(0, 0);
+  }
+  function visaLista() { oppen = null; $("vy-sf").hidden = true; $("vy-lista").hidden = false; }
+  function gor(gora, besked) {
+    $("s-fel").textContent = ""; $("s-klart").textContent = "";
+    var ny = oppen.id === "ny";
+    var kropp = gora === "slang" || gora === "aterta" ? { gor: gora, id: oppen.id } : gora === "postad" ? { gor: "postad", id: oppen.id, bakgrund: fotot }
+      : Object.assign({ gor: ny ? "skapa" : gora, id: oppen.id }, falt());
+    if (ny) delete kropp.id;
+    if (kropp.sant === undefined && (gora === "spara" || gora === "godkann")) { $("s-fel").textContent = "Välj om påståendet är sant eller falskt."; return; }
+    return HV.api("santfalskt", null, kropp).then(function (s) {
+      return ny && gora === "godkann" ? HV.api("santfalskt", null, { gor: "godkann", id: s.id }) : s;
+    }).then(function (s) {
+      return hamta().then(function () { location.hash = "sf:" + s.id; oppna(String(s.id)); $("s-klart").textContent = besked; });
+    }, function (e) { $("s-fel").textContent = stor(e.message) + "."; });
+  }
+  $("godkann").addEventListener("click", function () { gor("godkann", "Godkänt. Ladda ner bilderna och posta dem från telefonen."); });
+  $("spara").addEventListener("click", function () { gor("spara", "Sparat som förslag."); });
+  $("slang").addEventListener("click", function () { gor("slang", "Slängt."); });
+  $("aterta").addEventListener("click", function () { gor("aterta", "Tillbaka som förslag."); });
+  $("postad").addEventListener("click", function () { gor("postad", "Markerat som postat."); });
+  $("ladda-fraga").addEventListener("click", function () { STORY.ladda($("c-fraga"), "sant-eller-falskt-" + oppen.id + "-1-fragan.png"); });
+  $("ladda-svar").addEventListener("click", function () { STORY.ladda($("c-svar"), "sant-eller-falskt-" + oppen.id + "-2-svaret.png"); });
+  $("nytt").addEventListener("click", function () { location.hash = "sf:ny"; });
+  $("tillbaka").addEventListener("click", function () { location.hash = ""; });
+  function vag() { var m = location.hash.match(/^#sf:(\w+)$/); if (m) oppna(m[1]); else { visaLista(); ritaLista(); } }
+  window.addEventListener("hashchange", vag);
+
+  function hamta() {
+    return Promise.all([HV.api("santfalskt"), HV.api("bilder").catch(function () { return []; })]).then(function (r) {
+      alla = r[0]; bilder = r[1]; igang = true; $("ejpa").hidden = true; ritaLista();
+    }, function (e) {
+      igang = false; $("ejpa").hidden = false; $("nytt").hidden = true;
+      $("ejpa").textContent = e.status === 404 || e.status === 500 ? "Stories är inte påslagna än (Halkvakt DECISIONS #1088, sql/175)." : "Kunde inte hämta påståendena.";
+      $("lista").textContent = "";
+    });
+  }
+  HV.sida("social", function () { hamta().then(vag); });
+})();
+</script>
+</body>
+</html>
