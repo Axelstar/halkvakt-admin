@@ -63,7 +63,7 @@
   <div id="hv-innehall" hidden>
     <div id="vy-lista">
       <h1><b>HALKVAKT</b>Sociala medier</h1>
-      <nav class="undermeny" aria-label="Sociala medier"><a href="social">Regler</a><a href="social-inlagg">Inlägg</a><a href="social-tips" aria-current="page">Tips</a><a href="social-mallar">Mallar</a></nav>
+      <nav class="undermeny" aria-label="Sociala medier"><a href="social">Regler</a><a href="social-inlagg">Inlägg</a><a href="social-tips" aria-current="page">Tips</a><a href="social-trender">Trendar</a><a href="social-mallar">Mallar</a></nav>
       <p class="ingress">Egna inlägg om appen, mellan dagsläget och larmen: nytt i appen, säker körning, vad appen gör och att tipsa någon. Claude föreslår, ni ändrar och godkänner. Inget postas utan att någon har godkänt det, och en ändring tar bort godkännandet.</p>
       <p class="lapp-notis" id="ejpa" hidden></p>
 
@@ -102,6 +102,7 @@
       <div class="verktyg"><button class="liten" type="button" id="tillbaka">Alla tips</button></div>
       <h1 id="t-rubrik" style="margin-top:14px"></h1>
       <p class="meta" id="t-meta"></p>
+      <p style="margin:-4px 0 0"><a id="t-insp" hidden style="color:var(--gul);font:13px var(--mono)">Inspirerat av ett trendande inlägg · se det under Trendar</a></p>
       <div class="redigera">
         <div>
           <div id="t-bild"></div>
@@ -270,6 +271,7 @@
       t.andrad ? "ändrat av " + t.andrad_av + " " + SOCIAL.tid(t.andrad, true) : "",
       t.godkand ? "godkänt av " + t.godkand_av + " " + SOCIAL.tid(t.godkand, true) : "",
       t.postad ? "postat " + SOCIAL.tid(t.postad, true) : ""].filter(Boolean).join(" · ");
+    var insp = $("t-insp"); insp.hidden = !t.inspiration; insp.href = t.inspiration ? "social-trender#t-" + t.inspiration : "#";
     $("t-kategori").value = t.kategori; $("t-rub").value = t.rubrik; $("t-under").value = t.underrad || ""; $("t-fb").value = t.text; $("t-ig").value = t.text_ig;
     var andras = t.status === "forslag" || t.status === "godkand";
     ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig"].forEach(function (x) { $(x).disabled = !andras || !igang; });
