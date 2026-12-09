@@ -67,7 +67,7 @@
   <div id="hv-innehall" hidden>
     <div id="vy-lista">
       <h1><b>HALKVAKT</b>Sociala medier</h1>
-      <nav class="undermeny" aria-label="Sociala medier"><a href="social">Regler</a><a href="social-inlagg">Inlägg</a><a href="social-tips" aria-current="page">Tips</a><a href="social-trender">Trendar</a><a href="social-mallar">Mallar</a></nav>
+      <nav class="undermeny" aria-label="Sociala medier"><a href="social">Regler</a><a href="social-inlagg">Inlägg</a><a href="social-tips" aria-current="page">Tips</a><a href="social-stories">Stories</a><a href="social-trender">Trendar</a><a href="social-mallar">Mallar</a><a href="social-bilder">Bilder</a></nav>
       <p class="ingress">Egna inlägg om appen, mellan dagsläget och larmen: nytt i appen, säker körning, vad appen gör och att tipsa någon. Claude föreslår, ni ändrar och godkänner. Inget postas utan att någon har godkänt det, och en ändring tar bort godkännandet.</p>
       <p class="lapp-notis" id="ejpa" hidden></p>
 
@@ -135,7 +135,10 @@
           <fieldset class="foto">
             <legend>Foto och tal</legend>
             <label style="justify-content:flex-start;gap:10px;margin-top:0"><input type="checkbox" id="t-visabild"> <span>Visa fotot i bilden (annars mörk bakgrund)</span></label>
-            <label for="t-foto"><span>Foto som bakgrund</span></label>
+            <label for="t-tema">Foton ur bildbanken</label>
+            <select id="t-tema"><option value="">Inget tema, eget foto nedan</option></select>
+            <p class="hjalp" id="t-temainfo"></p>
+            <label for="t-foto"><span>Eget foto som bakgrund</span></label>
             <input type="text" inputmode="url" id="t-foto" placeholder="https://images.unsplash.com/photo-…">
             <p class="hjalp">Bara bilder från <a href="https://unsplash.com/s/photos/winter-road" target="_blank" rel="noopener">Unsplash</a> eller <a href="https://www.pexels.com/search/winter%20road/" target="_blank" rel="noopener">Pexels</a>, vars licenser tillåter det. Högerklicka på bilden och kopiera bildadressen. Tomt ger den mörka bilden.</p>
             <label for="t-fotoav"><span>Fotograf</span><span class="n" id="n-fotoav"></span></label>
@@ -179,7 +182,22 @@
   var FOTOFALT = { "t-foto": "bakgrund", "t-fotoav": "bakgrund_av", "t-stat": "stat", "t-stattext": "stat_text", "t-kalla": "kalla", "t-kallaurl": "kalla_url" };
   // A tip may have no heading (Halkvakt #1086): then its image text, or its number, names it.
   function namn(t) { return t.rubrik || t.underrad || t.stat || "Tips utan rubrik"; }
-  function fotoOchTal() { var o = { visa_bild: $("t-visabild").checked }; for (var id in FOTOFALT) o[FOTOFALT[id]] = $(id).value.trim(); return o; }
+  // The photo bank (Halkvakt DECISIONS #1088): with a theme the preview shows the photo the theme gives next.
+  var BILDER = [];
+  Object.keys(SOCIAL.TEMAN).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = SOCIAL.TEMAN[k]; $("t-tema").appendChild(o); });
+  function fotoOchTal() {
+    var o = { visa_bild: $("t-visabild").checked, tema: $("t-tema").value };
+    for (var id in FOTOFALT) o[FOTOFALT[id]] = $(id).value.trim();
+    return o;
+  }
+  // What the picture shows: with a theme, the bank's next photo instead of the tip's own.
+  function iBilden() {
+    var o = fotoOchTal(), n = o.tema ? SOCIAL.nastaBild(BILDER, o.tema) : null;
+    $("t-temainfo").textContent = !o.tema ? "" : n ? "Nästa i tur i temat: " + n.fotograf + ". Fotona turas om, så att samma inte kommer tillbaka förrän de andra har använts (se Bilder)."
+      : "Temat har inget foto som används; tipset får sitt eget foto.";
+    if (n) { o.bakgrund = n.url; o.bakgrund_av = n.fotograf; }
+    return o;
+  }
   var STATUS = { forslag: "Förslag", godkand: "Godkänt", postad: "Postat", slangd: "Slängt" };
   var FB_LANK = "Ladda ner Halkvakt gratis:\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app";
   var IG_LANK = "Halkvakt är gratis för iPhone och Android. Länken finns i vår profil.";
@@ -197,7 +215,9 @@
       .replace(/(^|\s)(#[^\s#]+)/g, '$1<span class="tagg">$2</span>');
   }
   // Small images in the list, drawn once the image code has loaded.
-  function ritaSma() { if (M) smaRamar.forEach(function (x) { x.r.visa(M.tipsHtml(x.t)); }); }
+  // A tip with a theme shows the photo it gets next from the bank, as in the editor.
+  function medBank(t) { var n = t.tema && t.status !== "postad" ? SOCIAL.nastaBild(BILDER, t.tema) : null; return n ? Object.assign({}, t, { bakgrund: n.url, bakgrund_av: n.fotograf }) : t; }
+  function ritaSma() { if (M) smaRamar.forEach(function (x) { x.r.visa(M.tipsHtml(medBank(x.t))); }); }
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var stor = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -240,7 +260,7 @@
     var b = el("button", "tips"); b.type = "button";
     if (nr) b.appendChild(el("span", "nr", nr + "."));
     var tumme = el("span", "tumme"), r = SOCIAL.ram(); tumme.appendChild(r.el); b.appendChild(tumme);
-    smaRamar.push({ r: r, t: t }); if (M) r.visa(M.tipsHtml(t));
+    smaRamar.push({ r: r, t: t }); if (M) r.visa(M.tipsHtml(medBank(t)));
     var info = el("span", "info"), r1 = el("span", "rad1");
     r1.appendChild(el("span", "chip mork", KAT[t.kategori] || t.kategori));
     if (t.film) r1.appendChild(el("span", "chip", "▶ Film"));
@@ -293,7 +313,8 @@
   }
 
   // ---------- The editor ----------
-  function falt() { return Object.assign({ film: $("t-filmval").value, kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim(), text: $("t-fb").value.trim(), text_ig: $("t-ig").value.trim() }, fotoOchTal()); }
+  // Until the list of films has loaded, the tip keeps its film (a save then must not take it away).
+  function falt() { return Object.assign({ film: FI ? $("t-filmval").value : (oppen && oppen.film) || "", kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim(), text: $("t-fb").value.trim(), text_ig: $("t-ig").value.trim() }, fotoOchTal()); }
   var ritaTimer = null;
   function uppdatera() {
     [["rub", "t-rub"], ["under", "t-under"], ["fb", "t-fb"], ["ig", "t-ig"], ["fotoav", "t-fotoav"], ["stat", "t-stat"], ["stattext", "t-stattext"], ["kalla", "t-kalla"]].forEach(function (p) {
@@ -305,9 +326,9 @@
     $("t-inlagg").innerHTML = markera(text.trim());
     document.querySelectorAll("[data-kanal]").forEach(function (f) { f.setAttribute("aria-selected", f.dataset.kanal === kanal ? "true" : "false"); });
     clearTimeout(ritaTimer);
-    ritaTimer = setTimeout(function () { if (M && ram) ram.visa(M.tipsHtml(Object.assign({ kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim() }, fotoOchTal()))); }, 150);
+    ritaTimer = setTimeout(function () { if (M && ram) ram.visa(M.tipsHtml(Object.assign({ kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim() }, iBilden()))); }, 150);
   }
-  ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig", "t-visabild"].concat(Object.keys(FOTOFALT)).forEach(function (id) { $(id).addEventListener("input", uppdatera); });
+  ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig", "t-visabild", "t-tema"].concat(Object.keys(FOTOFALT)).forEach(function (id) { $(id).addEventListener("input", uppdatera); });
   document.querySelectorAll("[data-kanal]").forEach(function (f) { f.addEventListener("click", function () { kanal = f.dataset.kanal; uppdatera(); }); });
 
   function oppna(id) {
@@ -327,8 +348,9 @@
     for (var fid in FOTOFALT) $(fid).value = t[FOTOFALT[fid]] || "";
     $("t-visabild").checked = t.visa_bild !== false;
     $("t-filmval").value = t.film || "";
+    $("t-tema").value = t.tema || "";
     var andras = t.status === "forslag" || t.status === "godkand";
-    ["t-kategori", "t-filmval", "t-rub", "t-under", "t-fb", "t-ig", "t-visabild"].concat(Object.keys(FOTOFALT)).forEach(function (x) { $(x).disabled = !andras || !igang; });
+    ["t-kategori", "t-filmval", "t-tema", "t-rub", "t-under", "t-fb", "t-ig", "t-visabild"].concat(Object.keys(FOTOFALT)).forEach(function (x) { $(x).disabled = !andras || !igang; });
     $("godkann").hidden = !andras || !igang; $("spara").hidden = !andras || !igang; $("slang").hidden = !andras || t.id === "ny" || !igang;
     $("aterta").hidden = t.status !== "slangd" || !igang;
     $("godkann").textContent = t.status === "godkand" ? "Spara och godkänn igen" : "Godkänn och lägg i kön";
@@ -374,6 +396,7 @@
   window.addEventListener("hashchange", vag);
 
   HV.sida("social", function () {
+    HV.api("bilder").then(function (b) { BILDER = b; ritaSma(); if (oppen) uppdatera(); }, function () {});
     SOCIAL.bildmall().then(function (m) { M = m; ritaSma(); if (oppen) uppdatera(); }, function () {});
     hamta().then(vag);
   });

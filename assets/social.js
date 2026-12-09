@@ -81,11 +81,22 @@
     return kropp.join("\n").trim() + svans;
   }
 
+  // The photo bank's themes (Halkvakt sql/175, DECISIONS #1088), in the order the pages show them.
+  var TEMAN = { vintervag: "Vinterväg", natt: "Natt och mörker", bro: "Broar", vilt: "Vilt", frost: "Frost och is", dack: "Däck",
+    appen: "Appen och telefonen", familj: "Familj och vänner" };
+  /** The photo a theme gives next: the active one used longest ago, or never (as posta.mjs picks it). */
+  function nastaBild(bilder, tema) {
+    return bilder.filter(function (b) { return b.tema === tema && b.aktiv; }).sort(function (a, b) {
+      if (!a.senast_anvand !== !b.senast_anvand) return a.senast_anvand ? 1 : -1;
+      return a.senast_anvand && a.senast_anvand !== b.senast_anvand ? (a.senast_anvand < b.senast_anvand ? -1 : 1) : a.id - b.id;
+    })[0] || null;
+  }
+
   function tid(iso, medDag) {
     var o = { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" };
     if (medDag) { o.weekday = "short"; o.day = "numeric"; o.month = "short"; }
     return new Date(iso).toLocaleString("sv-SE", o);
   }
 
-  window.SOCIAL = { RAW: RAW, bildmall: bildmall, textmallar: textmallar, filmer: filmer, filmHtml: filmHtml, filmRam: filmRam, svepHtml: svepHtml, ram: ram, textXTips: textXTips, tid: tid };
+  window.SOCIAL = { TEMAN: TEMAN, nastaBild: nastaBild, RAW: RAW, bildmall: bildmall, textmallar: textmallar, filmer: filmer, filmHtml: filmHtml, filmRam: filmRam, svepHtml: svepHtml, ram: ram, textXTips: textXTips, tid: tid };
 })();

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Bilder · Sociala medier · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .tema { margin-top:14px; }
+  .tema h2 { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  .tema h2 .meta { font-weight:400; }
+  .bilder { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; }
+  .bild { background:var(--upp); border:1px solid var(--kant); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .bild.av { opacity:.45; }
+  .bild img { width:100%; aspect-ratio:4/5; object-fit:cover; display:block; background:var(--panel); }
+  .bild .info { padding:8px 10px 10px; display:flex; flex-direction:column; gap:4px; font-size:13px; }
+  .bild .vem { color:var(--text2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bild .nar { font:12px var(--mono); color:var(--dampad); }
+  .bild .tur { font:600 11px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--gul); }
+  .bild label.vippa { display:flex; gap:8px; align-items:center; margin:4px 0 0; font:500 13px var(--sans); color:var(--text); cursor:pointer; }
+  .lagg { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px; align-items:end; margin-top:12px; }
+  .lagg label { margin:0 0 4px; }
+  .lagg .gul { margin-top:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
+  <div id="hv-innehall" hidden>
+    <h1><b>HALKVAKT</b>Sociala medier</h1>
+    <nav class="undermeny" aria-label="Sociala medier"><a href="social">Regler</a><a href="social-inlagg">Inlägg</a><a href="social-tips">Tips</a><a href="social-stories">Stories</a><a href="social-trender">Trendar</a><a href="social-mallar">Mallar</a><a href="social-bilder" aria-current="page">Bilder</a></nav>
+    <p class="ingress">Bildbanken för tipsen och stories: tio foton per tema. Ett tips med tema får det foto i temat som användes för längst sedan, eller aldrig, och fotot får dagens datum. Så kommer samma foto inte tillbaka förrän de andra i temat har använts. Ett avstängt foto används inte. Vill du ha mörk bakgrund i ett tips stänger du av fotot i tipset.</p>
+    <p class="lapp-notis" id="ejpa" hidden></p>
+    <div id="teman"><p class="meta">Hämtar…</p></div>
+    <div class="ruta tema">
+      <h2>Lägg till ett foto</h2>
+      <div class="lagg">
+        <div><label for="n-tema">Tema</label><select id="n-tema"></select></div>
+        <div><label for="n-url">Fotots adress</label><input type="text" inputmode="url" id="n-url" placeholder="https://images.unsplash.com/photo-…"></div>
+        <div><label for="n-av">Fotograf</label><input type="text" id="n-av" placeholder="Namn / Unsplash"></div>
+        <div><button class="gul" type="button" id="laggTill">Lägg till</button></div>
+      </div>
+      <p class="meta" style="margin-top:10px">Bara foton från Unsplash eller Pexels, vars licenser tillåter det. Högerklicka på fotot och kopiera bildadressen.</p>
+      <div class="fel" id="fel" role="alert"></div>
+    </div>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script src="assets/social.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var bilder = [];
+  Object.keys(SOCIAL.TEMAN).forEach(function (k) { var o = el("option", null, SOCIAL.TEMAN[k]); o.value = k; $("n-tema").appendChild(o); });
+  // A small version of the photo for the list; the post uses the full size.
+  function liten(url) { return url.replace(/([?&])w=\d+/, "$1w=400").replace(/([?&])h=\d+/, "$1h=500"); }
+
+  function rita() {
+    var r = $("teman"); r.textContent = "";
+    Object.keys(SOCIAL.TEMAN).forEach(function (tema) {
+      var i = bilder.filter(function (b) { return b.tema === tema; }), aktiva = i.filter(function (b) { return b.aktiv; }).length;
+      var nasta = SOCIAL.nastaBild(bilder, tema);
+      var s = el("section", "ruta tema"), h = el("h2", null, SOCIAL.TEMAN[tema]);
+      h.appendChild(el("span", "meta", aktiva + " av " + i.length + " används"));
+      s.appendChild(h);
+      var g = el("div", "bilder");
+      i.forEach(function (b) {
+        var k = el("div", "bild" + (b.aktiv ? "" : " av")), img = el("img"); img.src = liten(b.url); img.alt = ""; img.loading = "lazy";
+        k.appendChild(img);
+        var info = el("div", "info");
+        if (nasta && nasta.id === b.id) info.appendChild(el("span", "tur", "Nästa i tur"));
+        info.appendChild(el("span", "vem", b.fotograf));
+        info.appendChild(el("span", "nar", b.senast_anvand ? "Senast använd " + SOCIAL.tid(b.senast_anvand, true) : "Inte använd än"));
+        var lab = el("label", "vippa"), cb = el("input"); cb.type = "checkbox"; cb.checked = b.aktiv;
+        cb.addEventListener("change", function () { andra({ gor: "aktiv", id: b.id, aktiv: cb.checked }); });
+        lab.appendChild(cb); lab.appendChild(document.createTextNode(b.aktiv ? "Används" : "Avstängd"));
+        info.appendChild(lab); k.appendChild(info); g.appendChild(k);
+      });
+      if (!i.length) g.appendChild(el("p", "meta", "Inga foton än."));
+      s.appendChild(g); r.appendChild(s);
+    });
+  }
+  function andra(kropp) {
+    $("fel").textContent = "";
+    return HV.api("bilder", null, kropp).then(hamta, function (e) { $("fel").textContent = e.message.charAt(0).toUpperCase() + e.message.slice(1) + "."; });
+  }
+  function hamta() {
+    return HV.api("bilder").then(function (b) { bilder = b; $("ejpa").hidden = true; rita(); }, function (e) {
+      $("ejpa").hidden = false;
+      $("ejpa").textContent = e.status === 404 || e.status === 500 ? "Bildbanken är inte påslagen än (Halkvakt DECISIONS #1088, sql/175)." : "Kunde inte hämta bilderna.";
+      $("teman").textContent = "";
+    });
+  }
+  $("laggTill").addEventListener("click", function () {
+    andra({ gor: "lagg_till", tema: $("n-tema").value, url: $("n-url").value.trim(), fotograf: $("n-av").value.trim() })
+      .then(function () { if (!$("fel").textContent) { $("n-url").value = ""; $("n-av").value = ""; } });
+  });
+  HV.sida("social", hamta);
+})();
+</script>
+</body>
+</html>
