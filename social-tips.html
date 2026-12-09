@@ -165,7 +165,7 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var KAT = { nyhet: "Nytt i appen", sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };
+  var KAT = { sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };   // Nytt i appen gick upp i Om appen (Halkvakt #1085)
   var MAX = { rub: 60, under: 160, fb: 2200, ig: 2200, fotoav: 80, stat: 12, stattext: 90, kalla: 80 };
   // The photo and the statistic (DECISIONS #1084): field id → column. An empty field takes the value away.
   var FOTOFALT = { "t-foto": "bakgrund", "t-fotoav": "bakgrund_av", "t-stat": "stat", "t-stattext": "stat_text", "t-kalla": "kalla", "t-kallaurl": "kalla_url" };
