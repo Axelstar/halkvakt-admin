@@ -251,7 +251,7 @@
     var k = $("t-filmval").value;
     $("t-filmruta").hidden = !k || !FI;
     if (!k || !FI || k === visadFilm && filmRam) return;
-    visadFilm = k; $("t-film").textContent = ""; filmRam = SOCIAL.filmRam(); $("t-film").appendChild(filmRam.el);
+    visadFilm = k; $("t-film").textContent = ""; filmRam = SOCIAL.filmRam(FI.FILMER[k].omslagTid || 0); $("t-film").appendChild(filmRam.el);
     SOCIAL.filmHtml(FI.FILMER[k]).then(function (h) { filmRam.visa(h); });
   }
   $("t-filmval").addEventListener("change", function () { visadFilm = null; visaFilm(); });
