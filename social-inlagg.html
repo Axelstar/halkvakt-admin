@@ -43,6 +43,13 @@
   .text .tagg { color:#8EC5FF; }
   .rakna { font:12px var(--mono); color:var(--dampad); margin-top:10px; }
   .lankar a { color:var(--gul); font:13px var(--mono); margin-right:14px; }
+  .flode { list-style:none; margin:0 0 14px; padding:0; }
+  .flode li { display:grid; grid-template-columns:150px minmax(0,1fr); gap:12px; padding:9px 0; border-top:1px dashed var(--skilje); align-items:baseline; }
+  .flode li:first-child { border-top:0; }
+  .flode .nar { font:600 13px var(--mono); }
+  .flode .vad { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  .flode .vad span { color:var(--text2); font-size:14px; }
+  .flode a { color:var(--text); }
   .utkast { display:flex; gap:14px; align-items:center; padding:12px 0; border-top:1px dashed var(--skilje); }
   .utkast:first-child { border-top:0; padding-top:0; }
   .utkast img { width:64px; height:80px; object-fit:cover; border-radius:8px; background:var(--upp); flex:none; }
@@ -65,7 +72,9 @@
       <div class="ruta">
         <h2>Kommande</h2>
         <div class="stor" id="nasta">…</div>
-        <p>Dagslägets inlägg skapas 30 minuter före passet och kan ändras eller slängas fram till dess. Larmen (SMHI-varning och höstens första) går ut direkt och syns under Senaste.</p>
+        <h2 style="margin-top:14px">De sex nästa platserna i flödet</h2>
+        <ol class="flode" id="flode"><li><span class="meta">Hämtar…</span></li></ol>
+        <p>Dagslägets inlägg skapas 30 minuter före passet och kan ändras eller slängas fram till dess. Ett pass postar bara när något har hänt på vägarna. Tipsen följer takten och kön under Tips. Larmen (SMHI-varning och höstens första) går ut direkt när de händer, så de syns inte här i förväg utan under Senaste.</p>
         <div id="utkast"><p class="meta">Hämtar…</p></div>
         <div class="fel" id="utkastfel" role="alert"></div>
       </div>
@@ -361,10 +370,66 @@
     else { $("vy-post").hidden = true; $("vy-lista").hidden = false; }
   }
 
+  // The next six places in the feed (Malin 9/12): the three day passes, and the approved tips in the order they were approved,
+  // each at the first alarm run (:07 or :37) after the clock time set under Tips (posta.mjs tipsDags: one a day, none from 22.00).
+  function dagS(d) { return d.toLocaleDateString("sv-SE", { timeZone: TZ }); }
+  function lokalTid(d) { return d.toLocaleTimeString("sv-SE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }); }
+  // The instant of a wall-clock time in Stockholm: guess it as UTC, then correct by the offset Stockholm shows for the guess.
+  function stockholm(dagen, h, m) {
+    var p = dagen.split("-").map(Number), gissning = Date.UTC(p[0], p[1] - 1, p[2], h, m);
+    var v = new Date(gissning).toLocaleString("sv-SE", { timeZone: TZ }).match(/(\d+)-(\d+)-(\d+) (\d+):(\d+)/);
+    return new Date(2 * gissning - Date.UTC(+v[1], v[2] - 1, +v[3], +v[4], +v[5]));
+  }
+  function ritaFlode(tipsData) {
+    var nu = new Date(), platser = [];
+    for (var d = 0; d < 4; d++) PASSTIDER.forEach(function (p, i) {
+      var t = new Date(Date.UTC(nu.getUTCFullYear(), nu.getUTCMonth(), nu.getUTCDate() + d, p[0], p[1]));
+      if (t > nu) platser.push({ t: t, slag: "dag", pass: ["morgon", "lunch", "kvall"][i] });
+    });
+    var inst = tipsData && tipsData.installning, kon = tipsData ? tipsData.tips.filter(function (x) { return x.status === "godkand"; })
+      .sort(function (a, b) { return a.godkand < b.godkand ? -1 : 1; }) : [];
+    if (inst && inst.takt !== "av") {
+      var postade = tipsData.tips.filter(function (x) { return x.postad; }).map(function (x) { return dagS(new Date(x.postad)); }).sort();
+      var senast = postade.length ? postade[postade.length - 1] : null, nr = 0;
+      for (var dd = 0; dd < 8 && platser.filter(function (x) { return x.slag === "tips"; }).length < 6; dd++) {
+        var dag = new Date(nu.getTime() + dd * 864e5), dagen = dagS(dag);
+        if (senast === dagen) continue;
+        if (inst.takt === "varannan" && senast && dagS(new Date(new Date(dagen + "T12:00:00Z").getTime() - 864e5)) === senast) continue;
+        // The clock time in Stockholm on that day, moved to the alarm run at :07 or :37 after it.
+        var kl = inst.kl.split(":").map(Number), t = stockholm(dagen, kl[0], kl[1] < 7 ? 7 : kl[1] < 37 ? 37 : 67);
+        if (t <= nu || Number(lokalTid(t).slice(0, 2)) >= 22) continue;
+        platser.push({ t: t, slag: "tips", tips: kon[nr] || null });
+        nr++; senast = dagen;
+      }
+    }
+    platser.sort(function (a, b) { return a.t - b.t; });
+    var l = $("flode"); l.textContent = "";
+    platser.slice(0, 6).forEach(function (p) {
+      var li = document.createElement("li"), nar = document.createElement("span"), vad = document.createElement("span");
+      nar.className = "nar"; nar.textContent = tid(p.t.toISOString(), true); vad.className = "vad";
+      if (p.slag === "dag") {
+        var namn = dagS(p.t) + "-" + p.pass, u2 = utkast.filter(function (x) { return x.namn === namn; })[0];
+        vad.appendChild(u2 ? chip(u2.typ) : Object.assign(document.createElement("span"), { className: "chip mork", textContent: "Dagsläge" }));
+        var s = document.createElement("span");
+        s.textContent = u2 ? (u2.status === "slangd" ? "Utkastet är slängt, inget postas" : "Utkastet väntar") : PASS[p.pass] + " · postas om något har hänt, typen väljs 30 min före";
+        if (u2) { var a = document.createElement("a"); a.href = "#utkast:" + u2.namn; a.textContent = " · öppna"; s.appendChild(a); }
+        vad.appendChild(s);
+      } else {
+        var c = document.createElement("span"); c.className = "chip mork"; c.textContent = "Tips"; vad.appendChild(c);
+        var s2 = document.createElement("span");
+        if (p.tips) { var a2 = document.createElement("a"); a2.href = "social-tips#tips:" + p.tips.id; a2.textContent = p.tips.rubrik; s2.appendChild(a2); }
+        else s2.textContent = "Tom plats: inget godkänt tips väntar";
+        vad.appendChild(s2);
+      }
+      li.appendChild(nar); li.appendChild(vad); l.appendChild(li);
+    });
+  }
+
   HV.sida("social", function () {
     var n = nastaPass();
     $("nasta").textContent = "Nästa pass: " + n.namn.toLowerCase() + " " + tid(n.t.toISOString(), true);
     var utkastKlara = hamtaUtkast();
+    Promise.all([utkastKlara, HV.api("tips").catch(function () { return null; })]).then(function (r) { ritaFlode(r[1]); });
     fetch(RAW + "postat.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (postat) {
       Object.keys(postat).forEach(function (d) {
         [].concat(postat[d]).forEach(function (p) { if (!p.kopia) alla.push(p.namn ? p : Object.assign({ namn: d + "-" + p.pass }, p)); });
