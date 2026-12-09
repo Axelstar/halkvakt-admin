@@ -11,7 +11,7 @@
   // user has its menu choice; "" is the overview, which every signed-in user sees.
   var GRUPPER = [
     ["LÄGET", [["./", "Översikt", "", "grid"], ["motorn", "Motorn", "statistik", "cpu"], ["varningar", "Varningar", "statistik", "tri"], ["olyckor", "Olyckor", "olyckor", "olycka"]]],
-    ["FÖRARE", [["forare", "Förare och kommuner", "statistik", "pin"], ["samtycken", "Samtycken", "statistik", "check"], ["appversioner", "Appversioner", "statistik", "phone"]]],
+    ["FÖRARE", [["forare", "Förare och kommuner", "statistik", "pin"], ["samtycken", "Samtycken", "statistik", "check"], ["appversioner", "Appversioner", "statistik", "phone"], ["app", "App", "statistik", "chart"]]],
     ["UTSKICK", [["notiser", "Notiser", "statistik", "bell"], ["erbjudanden", "Erbjudanden", "statistik", "tag"], ["social", "Halkvakt live", "social", "chat"]]],
     ["TILLVÄXT", [["statistik?vy=sajten", "Webb och sök", "statistik", "globe"], ["statistik?vy=annonser", "Annonser", "statistik", "chart"], ["statistik?vy=tidningar", "Tidningar", "statistik", "news"]]],
     ["TEAMET", [["prioriteringar", "Projektkartan", "prioriteringar", "board"], ["projekt", "Bygget", "projekt", "map"], ["mallar", "Mallar och rutiner", "mallar", "file"], ["utbyggnad", "Förslag utbyggnad", "utbyggnad", "plus"]]],

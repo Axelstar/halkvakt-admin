@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>App · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .par { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+  .par > .panel { min-width:0; }
+  @media (max-width:900px) { .par { grid-template-columns:1fr; } }
+  .mitt { margin:28px 0 12px; }
+  .mitt h2 { margin:0 0 4px; }
+  table.jmf { width:100%; border-collapse:collapse; font-size:14px; }
+  table.jmf th { font:600 11px var(--mono); color:var(--dampad); text-transform:uppercase; letter-spacing:.06em; text-align:right; padding:0 0 8px 10px; vertical-align:bottom; }
+  table.jmf td { font-family:var(--mono); text-align:right; padding:8px 0 8px 10px; border-top:1px dashed var(--skilje); white-space:nowrap; }
+  table.jmf th:first-child, table.jmf td:first-child { text-align:left; padding-left:0; }
+  table.jmf td.basta { color:var(--gron, #1FB25A); font-weight:600; }
+  .jmf-wrap { overflow-x:auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
+  <div id="hv-innehall" hidden>
+    <div class="sidhuvud">
+      <div><h1>App</h1><p id="undertext">iPhone och Android: nedladdningar, telefoner i bruk, varningar och introduktionen.</p></div>
+      <div class="hoger"><div class="val" role="group" aria-label="Period" id="period">
+        <button type="button" data-dagar="7" aria-pressed="false">7 D</button>
+        <button type="button" data-dagar="30" aria-pressed="true">30 D</button>
+        <button type="button" data-dagar="90" aria-pressed="false">90 D</button>
+        <button type="button" data-dagar="0" aria-pressed="false">ALLT</button>
+      </div></div>
+    </div>
+    <p class="lapp-notis" id="notis" hidden></p>
+
+    <section class="rad-n" id="nyckeltal" aria-label="Nyckeltal"></section>
+
+    <div class="mitt"><h2>Nedladdningar per dygn</h2><p class="under" id="ned-under"></p></div>
+    <div class="par">
+      <section class="panel diagram"><h2 class="stor">iPhone</h2><div id="ned-ios"></div></section>
+      <section class="panel diagram"><h2 class="stor">Android</h2><div id="ned-android"></div></section>
+    </div>
+
+    <div class="mitt"><h2>Aktiva telefoner per dygn</h2><p class="under">Telefoner som hade vakten igång minst en gång det dygnet. Varje telefon räknas en gång per dygn.</p></div>
+    <div class="par">
+      <section class="panel diagram"><h2 class="stor">iPhone</h2><div id="akt-ios"></div></section>
+      <section class="panel diagram"><h2 class="stor">Android</h2><div id="akt-android"></div></section>
+    </div>
+
+    <div class="mitt"><h2>Varningar per dygn</h2><p class="under">Varje gång rösten varnade.</p></div>
+    <div class="par">
+      <section class="panel diagram"><h2 class="stor">iPhone</h2><div id="varn-ios"></div></section>
+      <section class="panel diagram"><h2 class="stor">Android</h2><div id="varn-android"></div></section>
+    </div>
+
+    <div class="sidhuvud" style="margin-top:36px">
+      <div><h1 style="font-size:20px">Introduktionen</h1><p>Hur många som tar sig igenom varje steg och vad de väljer, per version av introduktionen.</p></div>
+      <div class="hoger"><div class="val" role="group" aria-label="Telefon" id="appval">
+        <button type="button" data-app="ios" aria-pressed="true">IPHONE</button>
+        <button type="button" data-app="android" aria-pressed="false">ANDROID</button>
+      </div></div>
+    </div>
+    <p class="lapp-notis" id="intro-notis" hidden></p>
+
+    <section class="panel" style="margin-bottom:16px">
+      <h2 class="stor">Versionerna jämförda</h2>
+      <p class="under">Andelarna gäller dem som gick igenom introduktionen första gången. Grönt är bäst bland versionerna.</p>
+      <div class="jmf-wrap"><table class="jmf" id="jamfor"></table></div>
+    </section>
+
+    <div class="falt" id="trattar"></div>
+
+    <section class="panel diagram" style="margin-bottom:16px">
+      <h2 class="stor">Stegen per dygn</h2>
+      <p class="under" id="steg-under">Telefoner som nådde varje steg. Avståndet mellan linjerna är de som hoppade av.</p>
+      <div id="steg-kurva"></div>
+    </section>
+
+    <section class="panel diagram" style="margin-bottom:16px">
+      <h2 class="stor">Valen per dygn</h2>
+      <p class="under">Ur räknaren sedan 1 nov 2026, för alla versioner: platsvalet och notiserna som telefonen ser dem, och introduktioner som gåtts igenom. Kommundata syns bara i introduktionens steg ovan.</p>
+      <div id="val-kurva"></div>
+    </section>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script src="assets/sida.js"></script>
+<script>
+(function () {
+  // App (Halkvakt DECISIONS #1081): ur admin_app() (sql/167). Nedladdningar ur Apples försäljningsrapport och Google Plays
+  // installationsrapport, resten ur appens anonyma räknare. ?exempel=1 visar påhittade tal, för att se sidan utan data.
+  var $ = function (id) { return document.getElementById(id); };
+  var T = HVS.tal, el = HVS.el;
+  var RAKNAREN_FRAN = "2026-11-01";
+  var GRON = "#1FB25A", GUL = "#FFC94A", GRA = "#6F7C83", BLA = "#7FB4E0", ROSA = "#FF8A7A";
+  var dagar = 30, app = "ios", data = null;
+  var exempel = new URLSearchParams(location.search).get("exempel") === "1";
+
+  var STEG = [["valkommen", "Välkomsten"], ["platsen", "Platsen"], ["fragan", "Frågan om kommundata"], ["notiser", "Notiserna"], ["klar", "Slutskärmen"]];
+  var APPNAMN = { ios: "iPhone", android: "Android" };
+
+  var iso = function (t) { return t.toLocaleDateString("sv-SE"); };
+  function period() {
+    var till = new Date(), fran = new Date();
+    if (dagar) fran.setDate(fran.getDate() - (dagar - 1)); else fran = new Date(RAKNAREN_FRAN + "T12:00:00");
+    return { fran: iso(fran), till: iso(till) };
+  }
+  function lista(fran, till) {
+    var ut = [], t = new Date(fran + "T12:00:00Z"), s = new Date(till + "T12:00:00Z");
+    for (; t <= s; t.setUTCDate(t.getUTCDate() + 1)) ut.push(t.toISOString().slice(0, 10));
+    return ut;
+  }
+  var summa = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+  var pct = function (a, b) { return b ? Math.round(100 * a / b) + " %" : "–"; };
+  // Rader {dag, app, n} → en serie per dygn för en app.
+  function serie(rader, dd, a, pred) {
+    var i = {}; (rader || []).forEach(function (r) { if (r.app === a && (!pred || pred(r))) i[r.dag] = (i[r.dag] || 0) + r.n; });
+    return dd.map(function (d) { return i[d] || 0; });
+  }
+
+  function rita() {
+    var d = data, dd = lista(d.fran, d.till), sju = dd.slice(-7);
+    // Nyckeltalen: summor för perioden, och aktiva som snitt per dygn för periodens sista sju dygn.
+    var ned = { ios: serie(d.nedladdningar, dd, "ios"), android: serie(d.nedladdningar, dd, "android") };
+    var akt = { ios: serie(d.aktiva, dd, "ios"), android: serie(d.aktiva, dd, "android") };
+    var varn = { ios: serie(d.varningar, dd, "ios"), android: serie(d.varningar, dd, "android") };
+    var snitt = function (s) { var t = s.slice(-sju.length); return t.length ? summa(t) / t.length : 0; };
+    var ingenPlay = !d.hamtad || !d.hamtad.play;
+    HVS.nyckeltal($("nyckeltal"), [
+      { etikett: "NEDLADDNINGAR", varde: T(summa(ned.ios) + summa(ned.android)),
+        sub: "iPhone " + T(summa(ned.ios)) + " · Android " + (ingenPlay ? "–" : T(summa(ned.android))) },
+      { etikett: "AKTIVA TELEFONER PER DYGN", varde: T(snitt(akt.ios) + snitt(akt.android)),
+        sub: "snitt sista 7 dygnen · iPhone " + T(snitt(akt.ios)) + " · Android " + T(snitt(akt.android)) },
+      { etikett: "VARNINGAR", varde: T(summa(varn.ios) + summa(varn.android)),
+        sub: "iPhone " + T(summa(varn.ios)) + " · Android " + T(summa(varn.android)) }
+    ]);
+    var kurva = function (id, varden, namn, farg) { HVS.kurva($(id), dd, [{ namn: namn, varden: varden, farg: farg, summa: summa(varden) }], { etikett: namn }); };
+    kurva("ned-ios", ned.ios, "Första nedladdningar", GUL);
+    kurva("ned-android", ned.android, "Installationer", GUL);
+    kurva("akt-ios", akt.ios, "Aktiva telefoner", GRON);
+    kurva("akt-android", akt.android, "Aktiva telefoner", GRON);
+    kurva("varn-ios", varn.ios, "Varningar", BLA);
+    kurva("varn-android", varn.android, "Varningar", BLA);
+    var h = d.hamtad || {};
+    $("ned-under").textContent = "iPhone ur Apples försäljningsrapport (första nedladdningar, alla länder" + (h.appstore ? ", hämtad " + HVS.sedan(h.appstore) : "") + "). " +
+      (ingenPlay ? "Android ur Google Plays installationsrapport, som inte är kopplad än: rutan står tom tills nyckeln finns."
+        : "Android ur Google Plays installationsrapport (installationer per enhet, hämtad " + HVS.sedan(h.play) + "). Google lägger in dygnen några dagar i efterhand" +
+          (h.play_sista_dygn ? "; senaste dygnet är " + HVS.dag(h.play_sista_dygn).toLowerCase() : "") + ".");
+    $("notis").hidden = !exempel;
+    $("notis").textContent = exempel ? "Exempeldata: talen är påhittade, för att visa hur sidan ser ut." : "";
+    ritaIntro(dd);
+  }
+
+  // Introduktionen för den valda appen: intro_steg och intro_val per introversion (#1081), och räknarens gamla val.
+  function ritaIntro(dd) {
+    var d = data, rader = (d.intro || []).filter(function (r) { return r.app === app; });
+    var versioner = {};
+    rader.forEach(function (r) {
+      var v = versioner[r.iv] || (versioner[r.iv] = { steg: {}, val: {}, forst: r.dag });
+      var m = r.h === "intro_steg" ? v.steg : v.val;
+      m[r.v] = (m[r.v] || 0) + r.n;
+      if (r.dag < v.forst) v.forst = r.dag;
+    });
+    var ivs = Object.keys(versioner).sort(function (a, b) { return Number(a) - Number(b); });
+    $("intro-notis").hidden = ivs.length > 0;
+    $("intro-notis").textContent = ivs.length ? "" : "Ingen " + APPNAMN[app] + " har skickat introduktionens steg i perioden. Stegen och valen räknas från appversionen efter 0.4.3 " +
+      "(Halkvakt DECISIONS #1081); tills dess finns bara valen per dygn längst ner.";
+
+    // Jämförelsen: en rad per version, och det bästa värdet i varje kolumn i grönt.
+    var mat = ivs.map(function (iv) {
+      var v = versioner[iv], s = v.steg, a = v.val;
+      var plats = (a.plats_alltid || 0) + (a.plats_nar || 0) + (a.plats_ungefar || 0) + (a.plats_ingen || 0);
+      var noti = (a.notiser_pa || 0) + (a.notiser_av || 0), kom = (a.kommun_ja || 0) + (a.kommun_nej || 0) + (a.kommun_ingen || 0);
+      var q = function (x, n) { return n ? x / n : null; };
+      return { iv: iv, forst: v.forst, borjade: s.valkommen || 0, klar: s.klar || 0,
+        andelar: [q(s.klar || 0, s.valkommen || 0), q(a.plats_alltid || 0, plats), q(a.notiser_pa || 0, noti), q(a.kommun_ja || 0, kom)] };
+    });
+    var basta = [0, 1, 2, 3].map(function (k) { return Math.max.apply(null, mat.map(function (m) { return m.andelar[k] == null ? -1 : m.andelar[k]; }).concat([-1])); });
+    var t = $("jamfor"); t.textContent = "";
+    var hr = el("tr"); ["Version", "Började", "Nådde slutet", "Genomförd", "Alltid", "Notiser på", "Ja till kommundata"].forEach(function (x) { hr.appendChild(el("th", "", x)); });
+    t.appendChild(hr);
+    if (!mat.length) { var tr0 = el("tr"), td0 = el("td", "", "Inget ännu."); td0.colSpan = 7; tr0.appendChild(td0); t.appendChild(tr0); }
+    mat.forEach(function (m) {
+      var tr = el("tr");
+      tr.appendChild(el("td", "", "Version " + m.iv + " · från " + HVS.dag(m.forst).toLowerCase()));
+      tr.appendChild(el("td", "", T(m.borjade))); tr.appendChild(el("td", "", T(m.klar)));
+      m.andelar.forEach(function (x, k) {
+        tr.appendChild(el("td", x != null && mat.length > 1 && x === basta[k] ? "basta" : "", x == null ? "–" : Math.round(100 * x) + " %"));
+      });
+      t.appendChild(tr);
+    });
+
+    // En tratt per version: varje steg i procent av välkomsten, och hur många som föll bort sedan förra steget i flödet.
+    var f = $("trattar"); f.textContent = "";
+    ivs.forEach(function (iv) {
+      var s = versioner[iv].steg, start = s.valkommen || 0, forra = start;
+      var p = el("section", "panel"); p.style.flex = "1 1 380px";
+      p.appendChild(el("h2", "stor", "Version " + iv + ", steg för steg"));
+      p.appendChild(el("p", "under", T(start) + " började. Frågan om kommundata visas bara för den som har platsen på och inte redan svarat."));
+      var lst = el("div"); p.appendChild(lst);
+      HVS.stapelrader(lst, STEG.map(function (x) {
+        var n = s[x[0]] || 0, bort = x[0] === "fragan" || x[0] === "valkommen" ? null : forra - n;
+        if (x[0] !== "fragan") forra = n;
+        return { namn: x[1], antal: n, text: T(n) + " · " + pct(n, start), gul: x[0] === "fragan",
+          sub: bort != null && bort > 0 ? T(bort) + " föll bort före steget" : x[0] === "fragan" ? "visas inte för alla" : null };
+      }), { max: Math.max(1, start) });
+      f.appendChild(p);
+    });
+
+    // Stegen per dygn, alla versioner för den valda appen.
+    var perDag = function (h, v) { var i = {}; rader.forEach(function (r) { if (r.h === h && r.v === v) i[r.dag] = (i[r.dag] || 0) + r.n; }); return dd.map(function (x) { return i[x] || 0; }); };
+    HVS.kurva($("steg-kurva"), dd, STEG.filter(function (x) { return x[0] !== "fragan"; }).map(function (x, i) {
+      var v = perDag("intro_steg", x[0]);
+      return { namn: x[1], varden: v, farg: [GUL, BLA, ROSA, GRON][i], summa: summa(v) };
+    }), { etikett: "Introduktionens steg per dygn" });
+    $("steg-under").textContent = "Telefoner som nådde varje steg, " + APPNAMN[app] + ", alla versioner" + (ivs.length > 1 ? " (" + ivs.length + " i perioden)" : "") + ". Avståndet mellan linjerna är de som hoppade av.";
+
+    // Valen per dygn ur räknarens gamla händelser, som täcker alla versioner sedan 1/11.
+    var gammal = function (h, v) { return serie(d.val, dd, app, function (r) { return r.h === h && (v == null || r.v === v); }); };
+    HVS.kurva($("val-kurva"), dd, [
+      { namn: "Gick igenom introduktionen", varden: gammal("onboarding_klar"), farg: GRA, streckad: true },
+      { namn: "Alltid", varden: gammal("behorighet", "alltid"), farg: GRON },
+      { namn: "När appen används", varden: gammal("behorighet", "nar"), farg: GUL },
+      { namn: "Nej till platsen", varden: gammal("behorighet", "nekad"), farg: ROSA },
+      { namn: "Notiser på", varden: gammal("notiser", "pa"), farg: BLA }
+    ].map(function (s) { s.summa = summa(s.varden); return s; }), { etikett: "Valen per dygn" });
+  }
+
+  // Påhittade tal i samma form som admin_app(), bara med ?exempel=1.
+  function exempeldata(p) {
+    var dd = lista(p.fran, p.till), r = function (lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); };
+    var ut = { fran: p.fran, till: p.till, hamtad: { appstore: new Date().toISOString(), play: new Date().toISOString(), play_sista_dygn: dd[Math.max(0, dd.length - 3)] },
+      nedladdningar: [], aktiva: [], varningar: [], val: [], intro: [] };
+    dd.forEach(function (dag, i) {
+      ["ios", "android"].forEach(function (a) {
+        var k = a === "ios" ? 1 : 0.6;
+        ut.nedladdningar.push({ dag: dag, app: a, n: Math.round(r(8, 30) * k) });
+        ut.aktiva.push({ dag: dag, app: a, n: Math.round((40 + i * 2 + r(0, 15)) * k) });
+        ut.varningar.push({ dag: dag, app: a, n: Math.round(r(60, 220) * k) });
+        var klar = Math.round(r(6, 20) * k);
+        ut.val.push({ dag: dag, app: a, h: "onboarding_klar", v: "", n: klar }, { dag: dag, app: a, h: "behorighet", v: "alltid", n: Math.round(klar * 0.55) },
+          { dag: dag, app: a, h: "behorighet", v: "nar", n: Math.round(klar * 0.3) }, { dag: dag, app: a, h: "behorighet", v: "nekad", n: Math.round(klar * 0.1) },
+          { dag: dag, app: a, h: "notiser", v: "pa", n: Math.round(klar * 0.7) });
+        var iv = i < dd.length / 2 ? "1" : "2", b = Math.round(r(10, 26) * k), g = iv === "2" ? 1.1 : 1;
+        var steg = { valkommen: b, platsen: Math.round(b * 0.9), fragan: Math.round(b * 0.6), notiser: Math.round(b * 0.78 * g), klar: Math.min(b, Math.round(b * 0.7 * g)) };
+        Object.keys(steg).forEach(function (s) { ut.intro.push({ dag: dag, app: a, h: "intro_steg", iv: iv, v: s, n: steg[s] }); });
+        var kl = steg.klar;
+        [["plats_alltid", 0.55 * g], ["plats_nar", 0.3], ["plats_ingen", 0.1], ["notiser_pa", 0.65 * g], ["notiser_av", 0.35],
+          ["kommun_ja", iv === "2" ? 0.5 : 0.4], ["kommun_nej", 0.3], ["kommun_ingen", 0.2]].forEach(function (x) {
+          ut.intro.push({ dag: dag, app: a, h: "intro_val", iv: iv, v: x[0], n: Math.round(kl * x[1]) });
+        });
+      });
+    });
+    return ut;
+  }
+
+  function ladda() {
+    var p = period();
+    $("undertext").textContent = (dagar ? "Senaste " + dagar + " dygnen" : "Sedan appens räknare började, 1 nov 2026") + ". iPhone och Android var för sig.";
+    var h = exempel ? Promise.resolve(exempeldata(p)) : HV.api("app", p);
+    return h.then(function (d) { data = d; rita(); },
+      function () { $("undertext").textContent = "Appens tal gick inte att hämta just nu."; });
+  }
+  HVS.period($("period"), function (d) { dagar = d; ladda(); });
+  var knappar = $("appval").querySelectorAll("button");
+  knappar.forEach(function (b) {
+    b.addEventListener("click", function () {
+      knappar.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      app = b.dataset.app; if (data) ritaIntro(lista(data.fran, data.till));
+    });
+  });
+  HV.sida("statistik", ladda);
+})();
+</script>
+</body>
+</html>
