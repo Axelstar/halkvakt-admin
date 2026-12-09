@@ -74,6 +74,7 @@
         <div class="stor" id="nasta">…</div>
         <h2 style="margin-top:14px">De sex nästa platserna i flödet</h2>
         <ol class="flode" id="flode"><li><span class="meta">Hämtar…</span></li></ol>
+        <p class="lapp-notis" id="tipsav" hidden></p>
         <p>Dagslägets inlägg skapas 30 minuter före passet och kan ändras eller slängas fram till dess. Ett pass postar bara när något har hänt på vägarna. Tipsen följer takten och kön under Tips. Larmen (SMHI-varning och höstens första) går ut direkt när de händer, så de syns inte här i förväg utan under Senaste.</p>
         <div id="utkast"><p class="meta">Hämtar…</p></div>
         <div class="fel" id="utkastfel" role="alert"></div>
@@ -401,6 +402,15 @@
         platser.push({ t: t, slag: "tips", tips: kon[nr] || null });
         nr++; senast = dagen;
       }
+    }
+    // With the pace off, an approved tip is never posted: say so here, so it is not missing without a word (Malin 9/12).
+    var av = $("tipsav"); av.hidden = true; av.textContent = "";
+    if (inst && inst.takt === "av" && kon.length) {
+      av.hidden = false;
+      av.appendChild(document.createTextNode((kon.length === 1 ? "Ett godkänt tips väntar" : kon.length + " godkända tips väntar") +
+        " men postas inte, eftersom takten för tipsen är Av. "));
+      var l2 = document.createElement("a"); l2.href = "social-tips"; l2.textContent = "Slå på takten under Tips"; av.appendChild(l2);
+      av.appendChild(document.createTextNode(", så får tipsen sina platser här."));
     }
     platser.sort(function (a, b) { return a.t - b.t; });
     var l = $("flode"); l.textContent = "";
