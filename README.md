@@ -28,6 +28,9 @@ En ändrad fil här är inte en deploy.
 - Olyckor (Halkvakt DECISIONS #936, Bengt 21/11): olycksfacit som eget menyval, ur delen `olyckor` i admin-funktionen. Svarar delen inte visas exempeldata med en gul lapp (också med `?exempel=1`).
 - Uppföljning (Halkvakt DECISIONS #990, Bengt och Axel 28/11): `kvalitet.html` under Olyckor är månadsuppföljningen. Sex frågor om det Halkvakt vill uppnå, var och en med sitt mått, och den relativa risken för Halkvakt bredvid Trafikverkets väglag ensamt och snöflingan, för säsongen och per månad. Kvalitetstavlans betyg, täckning, träffsäkerhet och veckor (DECISIONS #973) visas inte längre. Sidan läser `?del=olyckor&vy=kvalitet` och klarar både det gamla och det nya svaret.
 - Prioriteringar: tom sida tills innehållet är bestämt.
+- App (Halkvakt DECISIONS #1081, 9/12): `app.html` under FÖRARE samlar iPhone och Android — nedladdningar (Apples försäljningsrapport
+  och Google Plays installationsrapport), aktiva telefoner och varningar per dygn, och introduktionen steg för steg och valen per
+  introversion. Läser `?del=app&fran=&till=` (admin_app() i Halkvakt sql/167, PR #2166). `?exempel=1` visar påhittade tal.
 - Förslag utbyggnad (Halkvakt DECISIONS #1029, Bengt 3/12): utredningar och förslag om hur Halkvakt kan byggas ut, som eget menyval. `utbyggnad.html` lägger in ett dokument från en Markdown-fil (rubriken är filens första rad med `# `) och visar det. Bilderna följer med i texten som `data:`-adresser; `assets/md.js` visar bara inbakade jpeg, png och webp, aldrig en adress. Delen `utbyggnad` i admin-funktionen sparar dokumenten i `admin_dokument` med `utb-` först i namnet, så de syns aldrig under Mallar, och tar texter upp till 3 000 000 tecken.
 - Den nya panelen och Claude-kopplingen (Halkvakt DECISIONS #1060, Axel 5/12): menyn är en sidomeny grupperad efter jobb
   (`assets/meny.css`, laddad av alla sidor, också statistik.html och olyckor.html som har egna stilar). Startsidan är Översikten ur delen
