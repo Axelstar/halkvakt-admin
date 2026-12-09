@@ -110,6 +110,11 @@
       <div class="redigera">
         <div>
           <div id="t-bild"></div>
+          <div id="t-filmruta" hidden>
+            <h2 style="margin-top:18px">Filmen</h2>
+            <p class="meta" style="margin:0 0 8px">Postas som reel på Instagram och Facebook. X får bilden ovan.</p>
+            <div id="t-film" style="max-width:300px"></div>
+          </div>
           <h2 style="margin-top:18px">Så ser inlägget ut</h2>
           <div class="flikar" role="tablist" aria-label="Kanal">
             <button class="flik" role="tab" data-kanal="facebook" aria-selected="true">Facebook</button>
@@ -121,6 +126,8 @@
         <div>
           <label for="t-kategori" style="margin-top:0">Kategori</label>
           <select id="t-kategori"></select>
+          <label for="t-filmval">Film av appens skärmar</label>
+          <select id="t-filmval"><option value="">Ingen film, bara bilden</option></select>
           <label for="t-rub"><span>Rubriken i bilden (får vara tom)</span><span class="n" id="n-rub"></span></label>
           <input type="text" id="t-rub">
           <label for="t-under"><span>Texten i bilden</span><span class="n" id="n-under"></span></label>
@@ -213,6 +220,22 @@
     return null;
   }
 
+  // The film (Halkvakt DECISIONS #1087), played on a loop under the picture; the list of films comes from filmer.mjs.
+  var FI = null, filmRam = null, visadFilm = null;
+  SOCIAL.filmer().then(function (m) {
+    FI = m;
+    Object.keys(m.FILMER).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = m.FILMER[k].namn; $("t-filmval").appendChild(o); });
+    if (oppen) { $("t-filmval").value = oppen.film || ""; visaFilm(); }
+  }, function () {});
+  function visaFilm() {
+    var k = $("t-filmval").value;
+    $("t-filmruta").hidden = !k || !FI;
+    if (!k || !FI || k === visadFilm && filmRam) return;
+    visadFilm = k; $("t-film").textContent = ""; filmRam = SOCIAL.filmRam(); $("t-film").appendChild(filmRam.el);
+    SOCIAL.filmHtml(FI.FILMER[k]).then(function (h) { filmRam.visa(h); });
+  }
+  $("t-filmval").addEventListener("change", function () { visadFilm = null; visaFilm(); });
+
   function rad(t, nr) {
     var b = el("button", "tips"); b.type = "button";
     if (nr) b.appendChild(el("span", "nr", nr + "."));
@@ -220,6 +243,7 @@
     smaRamar.push({ r: r, t: t }); if (M) r.visa(M.tipsHtml(t));
     var info = el("span", "info"), r1 = el("span", "rad1");
     r1.appendChild(el("span", "chip mork", KAT[t.kategori] || t.kategori));
+    if (t.film) r1.appendChild(el("span", "chip", "▶ Film"));
     r1.appendChild(el("span", "status " + t.status, STATUS[t.status]));
     var meta = t.status === "postad" ? "postat " + SOCIAL.tid(t.postad, true) : t.status === "godkand" ? "av " + (t.godkand_av || "") : "från " + (t.foreslagen_av || "okänd");
     r1.appendChild(el("span", "meta", meta));
@@ -269,7 +293,7 @@
   }
 
   // ---------- The editor ----------
-  function falt() { return Object.assign({ kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim(), text: $("t-fb").value.trim(), text_ig: $("t-ig").value.trim() }, fotoOchTal()); }
+  function falt() { return Object.assign({ film: $("t-filmval").value, kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim(), text: $("t-fb").value.trim(), text_ig: $("t-ig").value.trim() }, fotoOchTal()); }
   var ritaTimer = null;
   function uppdatera() {
     [["rub", "t-rub"], ["under", "t-under"], ["fb", "t-fb"], ["ig", "t-ig"], ["fotoav", "t-fotoav"], ["stat", "t-stat"], ["stattext", "t-stattext"], ["kalla", "t-kalla"]].forEach(function (p) {
@@ -302,14 +326,15 @@
     $("t-kategori").value = t.kategori; $("t-rub").value = t.rubrik; $("t-under").value = t.underrad || ""; $("t-fb").value = t.text; $("t-ig").value = t.text_ig;
     for (var fid in FOTOFALT) $(fid).value = t[FOTOFALT[fid]] || "";
     $("t-visabild").checked = t.visa_bild !== false;
+    $("t-filmval").value = t.film || "";
     var andras = t.status === "forslag" || t.status === "godkand";
-    ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig", "t-visabild"].concat(Object.keys(FOTOFALT)).forEach(function (x) { $(x).disabled = !andras || !igang; });
+    ["t-kategori", "t-filmval", "t-rub", "t-under", "t-fb", "t-ig", "t-visabild"].concat(Object.keys(FOTOFALT)).forEach(function (x) { $(x).disabled = !andras || !igang; });
     $("godkann").hidden = !andras || !igang; $("spara").hidden = !andras || !igang; $("slang").hidden = !andras || t.id === "ny" || !igang;
     $("aterta").hidden = t.status !== "slangd" || !igang;
     $("godkann").textContent = t.status === "godkand" ? "Spara och godkänn igen" : "Godkänn och lägg i kön";
     $("spara").textContent = t.status === "godkand" ? "Spara som förslag (tar bort godkännandet)" : "Spara utan att godkänna";
     $("t-bild").textContent = ""; ram = SOCIAL.ram(); $("t-bild").appendChild(ram.el);
-    uppdatera(); window.scrollTo(0, 0);
+    visaFilm(); uppdatera(); window.scrollTo(0, 0);
   }
 
   function gor(gora, besked) {
