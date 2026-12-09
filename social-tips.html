@@ -121,12 +121,13 @@
         <div>
           <label for="t-kategori" style="margin-top:0">Kategori</label>
           <select id="t-kategori"></select>
-          <label for="t-rub"><span>Rubriken i bilden</span><span class="n" id="n-rub"></span></label>
+          <label for="t-rub"><span>Rubriken i bilden (får vara tom)</span><span class="n" id="n-rub"></span></label>
           <input type="text" id="t-rub">
           <label for="t-under"><span>Texten i bilden</span><span class="n" id="n-under"></span></label>
           <textarea id="t-under" style="min-height:70px"></textarea>
           <fieldset class="foto">
             <legend>Foto och tal</legend>
+            <label style="justify-content:flex-start;gap:10px;margin-top:0"><input type="checkbox" id="t-visabild"> <span>Visa fotot i bilden (annars mörk bakgrund)</span></label>
             <label for="t-foto"><span>Foto som bakgrund</span></label>
             <input type="text" inputmode="url" id="t-foto" placeholder="https://images.unsplash.com/photo-…">
             <p class="hjalp">Bara bilder från <a href="https://unsplash.com/s/photos/winter-road" target="_blank" rel="noopener">Unsplash</a> eller <a href="https://www.pexels.com/search/winter%20road/" target="_blank" rel="noopener">Pexels</a>, vars licenser tillåter det. Högerklicka på bilden och kopiera bildadressen. Tomt ger den mörka bilden.</p>
@@ -169,7 +170,9 @@
   var MAX = { rub: 60, under: 160, fb: 2200, ig: 2200, fotoav: 80, stat: 12, stattext: 90, kalla: 80 };
   // The photo and the statistic (DECISIONS #1084): field id → column. An empty field takes the value away.
   var FOTOFALT = { "t-foto": "bakgrund", "t-fotoav": "bakgrund_av", "t-stat": "stat", "t-stattext": "stat_text", "t-kalla": "kalla", "t-kallaurl": "kalla_url" };
-  function fotoOchTal() { var o = {}; for (var id in FOTOFALT) o[FOTOFALT[id]] = $(id).value.trim(); return o; }
+  // A tip may have no heading (Halkvakt #1086): then its image text, or its number, names it.
+  function namn(t) { return t.rubrik || t.underrad || t.stat || "Tips utan rubrik"; }
+  function fotoOchTal() { var o = { visa_bild: $("t-visabild").checked }; for (var id in FOTOFALT) o[FOTOFALT[id]] = $(id).value.trim(); return o; }
   var STATUS = { forslag: "Förslag", godkand: "Godkänt", postad: "Postat", slangd: "Slängt" };
   var FB_LANK = "Ladda ner Halkvakt gratis:\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app";
   var IG_LANK = "Halkvakt är gratis för iPhone och Android. Länken finns i vår profil.";
@@ -220,7 +223,7 @@
     r1.appendChild(el("span", "status " + t.status, STATUS[t.status]));
     var meta = t.status === "postad" ? "postat " + SOCIAL.tid(t.postad, true) : t.status === "godkand" ? "av " + (t.godkand_av || "") : "från " + (t.foreslagen_av || "okänd");
     r1.appendChild(el("span", "meta", meta));
-    info.appendChild(r1); info.appendChild(el("span", "rub", t.rubrik));
+    info.appendChild(r1); info.appendChild(el("span", "rub", namn(t)));
     if (t.underrad) info.appendChild(el("span", "under", t.underrad));
     b.appendChild(info);
     b.addEventListener("click", function () { location.hash = "tips:" + t.id; });
@@ -239,7 +242,7 @@
     var kon = alla.filter(function (t) { return t.status === "godkand"; }).sort(function (a, b) { return a.godkand < b.godkand ? -1 : 1; });
     var n = nastaTid();
     $("nasta").textContent = inst.takt === "av" ? "Tipsen är avstängda" : !kon.length ? "Nästa tips: " + n + ", när något är godkänt"
-      : "Nästa tips: " + n + " · " + kon[0].rubrik;
+      : "Nästa tips: " + n + " · " + namn(kon[0]);
     lista("kon", kon, "Inget godkänt tips väntar. Godkänn ett förslag nedan för att lägga det i kön.", true);
     var f = $("filter"); f.textContent = "";
     [["", "Alla"]].concat(Object.keys(KAT).map(function (k) { return [k, KAT[k]]; })).forEach(function (k) {
@@ -280,7 +283,7 @@
     clearTimeout(ritaTimer);
     ritaTimer = setTimeout(function () { if (M && ram) ram.visa(M.tipsHtml(Object.assign({ kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim() }, fotoOchTal()))); }, 150);
   }
-  ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig"].concat(Object.keys(FOTOFALT)).forEach(function (id) { $(id).addEventListener("input", uppdatera); });
+  ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig", "t-visabild"].concat(Object.keys(FOTOFALT)).forEach(function (id) { $(id).addEventListener("input", uppdatera); });
   document.querySelectorAll("[data-kanal]").forEach(function (f) { f.addEventListener("click", function () { kanal = f.dataset.kanal; uppdatera(); }); });
 
   function oppna(id) {
@@ -289,7 +292,7 @@
     if (!t) { visaLista(); return; }
     oppen = t;
     $("vy-lista").hidden = true; $("vy-tips").hidden = false; $("t-fel").textContent = ""; $("t-klart").textContent = "";
-    $("t-rubrik").textContent = t.id === "ny" ? "Nytt förslag" : t.rubrik;
+    $("t-rubrik").textContent = t.id === "ny" ? "Nytt förslag" : namn(t);
     $("t-meta").textContent = t.id === "ny" ? "Bara ett godkänt tips postas." : [STATUS[t.status],
       "föreslaget av " + (t.foreslagen_av || "okänd") + " " + SOCIAL.tid(t.skapad, true),
       t.andrad ? "ändrat av " + t.andrad_av + " " + SOCIAL.tid(t.andrad, true) : "",
@@ -298,8 +301,9 @@
     var insp = $("t-insp"); insp.hidden = !t.inspiration; insp.href = t.inspiration ? "social-trender#t-" + t.inspiration : "#";
     $("t-kategori").value = t.kategori; $("t-rub").value = t.rubrik; $("t-under").value = t.underrad || ""; $("t-fb").value = t.text; $("t-ig").value = t.text_ig;
     for (var fid in FOTOFALT) $(fid).value = t[FOTOFALT[fid]] || "";
+    $("t-visabild").checked = t.visa_bild !== false;
     var andras = t.status === "forslag" || t.status === "godkand";
-    ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig"].concat(Object.keys(FOTOFALT)).forEach(function (x) { $(x).disabled = !andras || !igang; });
+    ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig", "t-visabild"].concat(Object.keys(FOTOFALT)).forEach(function (x) { $(x).disabled = !andras || !igang; });
     $("godkann").hidden = !andras || !igang; $("spara").hidden = !andras || !igang; $("slang").hidden = !andras || t.id === "ny" || !igang;
     $("aterta").hidden = t.status !== "slangd" || !igang;
     $("godkann").textContent = t.status === "godkand" ? "Spara och godkänn igen" : "Godkänn och lägg i kön";

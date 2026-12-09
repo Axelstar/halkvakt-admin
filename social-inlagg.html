@@ -427,7 +427,7 @@
       } else {
         var c = document.createElement("span"); c.className = "chip mork"; c.textContent = "Tips"; vad.appendChild(c);
         var s2 = document.createElement("span");
-        if (p.tips) { var a2 = document.createElement("a"); a2.href = "social-tips#tips:" + p.tips.id; a2.textContent = p.tips.rubrik; s2.appendChild(a2); }
+        if (p.tips) { var a2 = document.createElement("a"); a2.href = "social-tips#tips:" + p.tips.id; a2.textContent = p.tips.rubrik || p.tips.underrad || "Tips utan rubrik"; s2.appendChild(a2); }
         else s2.textContent = "Tom plats: inget godkänt tips väntar";
         vad.appendChild(s2);
       }
