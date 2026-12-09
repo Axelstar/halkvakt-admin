@@ -163,7 +163,7 @@
     return HV.api("trender").then(function (svar) { d = svar; $("ejpa").hidden = true; ritaKonton(); ritaTrender(); }, function (e) {
       $("ejpa").hidden = false;
       $("ejpa").textContent = e.status === 404 || e.status === 500
-        ? "Trendar är inte påslaget än. Sidan fungerar när ändringen i Halkvakt (PR #2168, FÖRSLAG DECISIONS #1083: tabellerna i sql/169, hämtningen i trender.yml och delen trender i admin-funktionen) är godkänd och i drift."
+        ? "Trendar är inte påslaget än. Sidan fungerar när ändringen i Halkvakt (PR #2168, DECISIONS #1083: tabellerna i sql/169, hämtningen i trender.yml och delen trender i admin-funktionen) är i drift."
         : "Kunde inte hämta trenderna.";
       $("konton").textContent = ""; $("trender").textContent = "";
     });
