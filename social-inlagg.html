@@ -388,7 +388,11 @@
       if (t > nu) platser.push({ t: t, slag: "dag", pass: ["morgon", "lunch", "kvall"][i] });
     });
     var inst = tipsData && tipsData.installning, kon = tipsData ? tipsData.tips.filter(function (x) { return x.status === "godkand"; })
-      .sort(function (a, b) { return a.godkand < b.godkand ? -1 : 1; }) : [];
+      .sort(function (a, b) {   // the queue's order (Halkvakt DECISIONS #1100): ordered ones first, then by approval
+        var oa = a.ordning != null, ob = b.ordning != null;
+        if (oa !== ob) return oa ? -1 : 1;
+        if (oa && a.ordning !== b.ordning) return a.ordning - b.ordning;
+        return a.godkand < b.godkand ? -1 : 1; }) : [];
     if (inst && inst.takt !== "av") {
       var postade = tipsData.tips.filter(function (x) { return x.postad; }).map(function (x) { return dagS(new Date(x.postad)); }).sort();
       var senast = postade.length ? postade[postade.length - 1] : null, nr = 0;

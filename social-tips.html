@@ -25,10 +25,13 @@
   .tips:first-child { border-top:0; }
   .tips:hover .rub { color:var(--gul); }
   .tips .tumme { width:72px; flex:none; }
-  /* Ordering the proposals (Halkvakt DECISIONS #1090): a handle to drag, and arrows for the keyboard. */
+  /* Ordering the proposals and the queue (Halkvakt DECISIONS #1090, #1100): the whole row or the handle to drag, and arrows for
+     the keyboard. With a mouse the whole row drags; on a touch screen only the handle, so the page still scrolls. */
   .dragrad { display:flex; align-items:center; gap:6px; border-top:1px dashed var(--skilje); background:var(--panel); }
   .dragrad:first-child { border-top:0; }
   .dragrad .tips { border-top:0; }
+  .dragrad .tips { cursor:grab; }
+  .dragrad.drar .tips { cursor:grabbing; }
   .dragrad.drar { opacity:.85; box-shadow:0 10px 30px rgba(0,0,0,.5); border-radius:10px; position:relative; z-index:2; }
   .handtag { flex:none; width:36px; min-height:64px; display:flex; align-items:center; justify-content:center; color:var(--dampad); cursor:grab; touch-action:none; font:600 18px var(--mono); user-select:none; border-radius:8px; }
   .handtag:hover { color:var(--text); background:var(--upp); }
@@ -97,13 +100,15 @@
 
       <div class="ruta sektion">
         <h2>Kön · godkända</h2>
+        <p class="meta" id="konhjalp" style="margin:0 0 8px" hidden>Dra en rad eller använd pilarna för att ändra i vilken ordning tipsen postas. Det översta postas först.</p>
         <div id="kon"><p class="meta">Hämtar…</p></div>
+        <p class="meta" id="konbesked" role="status" style="margin-top:8px"></p>
       </div>
 
       <div class="ruta sektion">
         <div class="verktyg" style="justify-content:space-between"><h2 style="margin:0">Förslag</h2><button class="liten" type="button" id="nytt">Nytt förslag</button></div>
         <div class="filter" id="filter" role="group" aria-label="Kategori" style="margin-top:12px"></div>
-        <p class="meta" style="margin:0 0 8px">Dra i ⋮⋮ eller använd pilarna för att ändra ordningen. Ändrade förslag hamnar överst tills du ordnar dem själv.</p>
+        <p class="meta" style="margin:0 0 8px">Dra en rad eller använd pilarna för att ändra ordningen. Ändrade förslag hamnar överst tills du ordnar dem själv.</p>
         <div id="forslag"><p class="meta">Hämtar…</p></div>
         <p class="meta" id="ordningsbesked" role="status" style="margin-top:8px"></p>
       </div>
@@ -291,7 +296,7 @@
   function lista(id, rader, tom, numrera, ordna) {
     var l = $(id); l.textContent = "";
     if (!rader.length) { l.appendChild(el("p", "tom", tom)); return; }
-    rader.forEach(function (t, i) { l.appendChild(ordna ? dragrad(t, l) : rad(t, numrera ? i + 1 : 0)); });
+    rader.forEach(function (t, i) { l.appendChild(ordna ? dragrad(t, l, numrera ? i + 1 : 0) : rad(t, numrera ? i + 1 : 0)); });
   }
 
   // ---------- The proposals' order (Halkvakt sql/176, DECISIONS #1090) ----------
@@ -307,7 +312,7 @@
     if (ra && a.andrad !== b.andrad) return a.andrad > b.andrad ? -1 : 1;
     return b.id - a.id;
   }
-  function dragrad(t, l) {
+  function dragrad(t, l, nr) {
     var w = el("div", "dragrad"); w.dataset.id = t.id;
     var h = el("span", "handtag", "⋮⋮"); h.title = "Dra för att flytta"; h.setAttribute("aria-hidden", "true");
     var p = el("span", "pilar"), upp = el("button", null, "↑"), ned = el("button", null, "↓");
@@ -315,47 +320,79 @@
     upp.addEventListener("click", function () { if (w.previousElementSibling) { l.insertBefore(w, w.previousElementSibling); sparaOrdning(l); upp.focus(); } });
     ned.addEventListener("click", function () { if (w.nextElementSibling) { l.insertBefore(w.nextElementSibling, w); sparaOrdning(l); ned.focus(); } });
     p.appendChild(upp); p.appendChild(ned);
-    w.appendChild(h); w.appendChild(rad(t, 0)); w.appendChild(p);
-    h.addEventListener("pointerdown", function (e) {
-      // Listened for on the window: moving the row in the page would drop a pointer capture on the handle.
-      e.preventDefault(); w.classList.add("drar");
+    var b = rad(t, nr);
+    w.appendChild(h); w.appendChild(b); w.appendChild(p);
+    // A drag starts once the pointer has moved a few pixels, so that a click on the row still opens the tip. After a drag the
+    // click that follows is swallowed. The handle starts at once, also on a touch screen.
+    var drog = false;
+    b.addEventListener("click", function (e) { if (drog) { e.stopImmediatePropagation(); e.preventDefault(); drog = false; } }, true);
+    function borja(e, direkt) {
+      if (e.button) return;
+      var y0 = e.clientY, igang = false;
+      if (direkt) e.preventDefault();
       var flytt = function (ev) {
+        if (!igang) {
+          if (!direkt && Math.abs(ev.clientY - y0) < 6) return;
+          igang = true; drog = !direkt; w.classList.add("drar");
+        }
+        ev.preventDefault();
         var syskon = [].filter.call(l.children, function (x) { return x !== w; }), fore = null;
         for (var i = 0; i < syskon.length; i++) { var r = syskon[i].getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) { fore = syskon[i]; break; } }
         if (fore !== w.nextElementSibling) l.insertBefore(w, fore);
       };
       var slut = function () {
-        w.classList.remove("drar"); window.removeEventListener("pointermove", flytt); window.removeEventListener("pointerup", slut); window.removeEventListener("pointercancel", slut);
-        sparaOrdning(l);
+        window.removeEventListener("pointermove", flytt); window.removeEventListener("pointerup", slut); window.removeEventListener("pointercancel", slut);
+        if (!igang) return;
+        w.classList.remove("drar"); sparaOrdning(l);
+        if (drog) setTimeout(function () { drog = false; }, 0);
       };
+      // Listened for on the window: moving the row in the page would drop a pointer capture.
       window.addEventListener("pointermove", flytt); window.addEventListener("pointerup", slut); window.addEventListener("pointercancel", slut);
-    });
+    }
+    h.addEventListener("pointerdown", function (e) { borja(e, true); });
+    b.addEventListener("pointerdown", function (e) { if (e.pointerType !== "touch") borja(e, false); });
     return w;
   }
-  // Saves the whole list of proposals in the new order. With a category chosen, only that category moved, so the others keep
-  // their places around it.
-  var sparad = "";
+  // Saves the whole list in the new order: the proposals, or the queue of approved tips (posted from the top). With a category
+  // chosen, only that category of proposals moved, so the others keep their places around it.
+  var sparad = {};
   function sparaOrdning(l) {
+    var kon = l.id === "kon";
     var synliga = [].map.call(l.children, function (x) { return Number(x.dataset.id); });
-    var alla2 = alla.filter(function (t) { return t.status === "forslag"; }).sort(forslagsordning).map(function (t) { return t.id; });
+    var alla2 = kon ? synliga : alla.filter(function (t) { return t.status === "forslag"; }).sort(forslagsordning).map(function (t) { return t.id; });
     var lucka = alla2.map(function (id) { return synliga.indexOf(id) >= 0 ? null : id; }), k = 0;
     var ider = lucka.map(function (id) { return id === null ? synliga[k++] : id; });
-    if (ider.join() === sparad) return;
-    sparad = ider.join();
+    if (ider.join() === sparad[l.id]) return;
+    sparad[l.id] = ider.join();
     ider.forEach(function (id, i) { var t = alla.filter(function (x) { return x.id === id; })[0]; if (t) t.ordning = i + 1; });
-    $("ordningsbesked").textContent = "Sparar ordningen…";
-    HV.api("tips", null, { gor: "ordning", ider: ider }).then(function () { $("ordningsbesked").textContent = "Ordningen är sparad."; },
-      function (e) { $("ordningsbesked").textContent = "Ordningen sparades inte: " + e.message + "."; });
+    if (kon) { [].forEach.call(l.children, function (x, i) { var n = x.querySelector(".nr"); if (n) n.textContent = (i + 1) + "."; }); visaNasta(); }
+    var besked = $(kon ? "konbesked" : "ordningsbesked");
+    besked.textContent = "Sparar ordningen…";
+    HV.api("tips", null, { gor: "ordning", lista: kon ? "kon" : "forslag", ider: ider }).then(function () { besked.textContent = "Ordningen är sparad."; },
+      function (e) { besked.textContent = "Ordningen sparades inte: " + e.message + "."; });
+  }
+
+  // The queue in the order it is posted (Halkvakt DECISIONS #1100): ordered ones first, then the rest in the order they were approved.
+  function konordning(a, b) {
+    var oa = a.ordning != null, ob = b.ordning != null;
+    if (oa !== ob) return oa ? -1 : 1;
+    if (oa && a.ordning !== b.ordning) return a.ordning - b.ordning;
+    return a.godkand < b.godkand ? -1 : a.godkand > b.godkand ? 1 : a.id - b.id;
+  }
+  function visaNasta() {
+    var kon = alla.filter(function (t) { return t.status === "godkand"; }).sort(konordning);
+    var n = nastaTid();
+    $("nasta").textContent = inst.takt === "av" ? "Tipsen är avstängda" : !kon.length ? "Nästa tips: " + n + ", när något är godkänt"
+      : "Nästa tips: " + n + " · " + namn(kon[0]);
+    return kon;
   }
 
   function ritaLista() {
     smaRamar = [];
     $("takt").value = inst.takt; $("kl").value = inst.kl;
-    var kon = alla.filter(function (t) { return t.status === "godkand"; }).sort(function (a, b) { return a.godkand < b.godkand ? -1 : 1; });
-    var n = nastaTid();
-    $("nasta").textContent = inst.takt === "av" ? "Tipsen är avstängda" : !kon.length ? "Nästa tips: " + n + ", när något är godkänt"
-      : "Nästa tips: " + n + " · " + namn(kon[0]);
-    lista("kon", kon, "Inget godkänt tips väntar. Godkänn ett förslag nedan för att lägga det i kön.", true);
+    var kon = visaNasta();
+    lista("kon", kon, "Inget godkänt tips väntar. Godkänn ett förslag nedan för att lägga det i kön.", true, igang && kon.length > 1);
+    $("konhjalp").hidden = !(igang && kon.length > 1);
     var f = $("filter"); f.textContent = "";
     [["", "Alla"]].concat(Object.keys(KAT).map(function (k) { return [k, KAT[k]]; })).forEach(function (k) {
       var antal = alla.filter(function (t) { return t.status === "forslag" && (!k[0] || t.kategori === k[0]); }).length;
