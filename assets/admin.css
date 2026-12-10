@@ -66,6 +66,15 @@ dialog.las h2 { font:600 24px/1.25 var(--sans); letter-spacing:-.01em; margin:4p
 .lapp .fot { display:flex; align-items:center; gap:6px; }
 .lapp .omr { font:500 11px var(--mono); letter-spacing:.1em; color:var(--dampad); border:1px solid var(--skilje); border-radius:8px; padding:1px 6px; }
 .lapp .vem { margin-left:auto; font:600 11px var(--mono); color:var(--text2); }
+.lapp .antal { font:11px var(--mono); color:var(--dampad); }
+.kommentarer { border-top:1px solid var(--kant); margin-top:14px; padding-top:12px; }
+.kommentarer h3 { font:600 11px var(--mono); color:var(--dampad); text-transform:uppercase; letter-spacing:.12em; margin:0 0 10px; }
+.kommentarer ol { list-style:none; margin:0; padding:0; max-height:30vh; overflow:auto; }
+.kommentarer li { border-left:2px solid var(--skilje); padding:2px 0 2px 12px; margin:0 0 12px; }
+.kommentarer li.tom { border:0; padding:0; font-size:13px; color:var(--dampad); }
+.kommentarer li .meta { margin:0 0 4px; }
+.kommentarer li p:not(.meta) { margin:0 0 6px; font-size:14px; line-height:1.5; color:var(--text2); white-space:pre-line; }
+.kommentarer li p.bild img { max-width:100%; border-radius:10px; }
 dialog { background:var(--panel); color:var(--text); border:1px solid var(--skilje); border-radius:18px; padding:22px 24px; width:min(520px, 92vw); }
 dialog::backdrop { background:rgba(8,11,13,.7); }
 textarea, select { width:100%; padding:10px 12px; background:var(--mark); color:var(--text); border:1px solid var(--kant); border-radius:8px; font:15px var(--sans); }
