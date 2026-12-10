@@ -17,7 +17,7 @@
   <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
   <div id="hv-innehall" hidden>
     <div class="sidhuvud">
-      <div><h1>Projektkartan</h1><p>Vad teamet gör nu, vad som kommer sedan och vem som äger det. Dra ett kort till en annan kolumn, eller tryck på det för att läsa hela. Varje kort har en egen länk att skicka i teamet.</p></div>
+      <div><h1>Projektkartan</h1><p>Vad teamet gör nu, vad som kommer sedan och vem som äger det. Dra ett kort till en annan kolumn, eller tryck på det för att läsa hela och kommentera. Varje kort har en egen länk att skicka i teamet.</p></div>
       <div class="hoger">
         <select id="filter" aria-label="Visa kort för" style="width:auto"><option value="">Alla i teamet</option></select>
         <button class="gul" type="button" id="nytt" style="margin:0">Nytt kort</button>
@@ -33,6 +33,13 @@
   <p class="meta" id="las-meta"></p>
   <h2 id="las-rubrik"></h2>
   <div id="las-text" class="las-text"></div>
+  <section class="kommentarer" aria-labelledby="k-rubrik">
+    <h3 id="k-rubrik">Kommentarer</h3>
+    <ol id="k-lista"></ol>
+    <label for="k-text">Skriv en kommentar</label>
+    <textarea id="k-text" maxlength="2000" rows="3"></textarea>
+    <button class="liten" type="button" id="k-skicka">Kommentera</button>
+  </section>
   <div class="fel" id="las-fel" role="status"></div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <button class="gul" type="button" id="las-lank">Kopiera länken</button>
@@ -67,12 +74,25 @@
   // Teamets tavla (Halkvakt sql/159, DECISIONS #1060). Delen kort i admin-funktionen läser och skriver; varje ändring loggas.
   var $ = function (id) { return document.getElementById(id); };
   var KOL = [["nu", "NU", "var(--gul)"], ["nasta", "NÄSTA", "var(--text)"], ["sedan", "SEDAN", "var(--dampad2)"], ["klart", "KLART", "var(--gron)"]];
-  var kort = [], redigerar = null, dras = null;
+  var kort = [], kommentarer = [], redigerar = null, dras = null;
   function el(tag, klass, text) { var e = document.createElement(tag); if (klass) e.className = klass; if (text != null) e.textContent = text; return e; }
   // Tavlan visar rubriken och första stycket; hela texten läses i rutan Las (Axel 6/12).
   function intro(t) { return t.split(/\n\s*\n/)[0].trim(); }
   var KOLNAMN = { nu: "Nu", nasta: "Nästa", sedan: "Sedan", klart: "Klart" };
   var laser = null;
+  function tid(iso) { return new Date(iso).toLocaleString("sv-SE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+  function kortetsKommentarer(x) { return kommentarer.filter(function (k) { return k.kort === x.id; }); }
+  // Kommentarerna (Halkvakt sql/178, DECISIONS #1098): vem som skrev, när, och texten, äldst först.
+  function ritaKommentarer(x) {
+    var ol = $("k-lista"), ks = kortetsKommentarer(x); ol.textContent = "";
+    if (!ks.length) { ol.appendChild(el("li", "tom", "Inga kommentarer än.")); return; }
+    ks.forEach(function (k) {
+      var li = el("li");
+      li.appendChild(el("p", "meta", k.av + " · " + tid(k.skapad)));
+      k.text.split(/\n\s*\n/).forEach(function (st) { st = st.trim(); if (st) li.appendChild(stycke(st)); });
+      ol.appendChild(li);
+    });
+  }
   function lank(x) { return location.origin + location.pathname + "#kort-" + x.id; }
   function las(x) {
     laser = x;
@@ -83,6 +103,7 @@
     var t = $("las-text"); t.textContent = "";
     (x.text || "").split(/\n\s*\n/).forEach(function (st) { st = st.trim(); if (st) t.appendChild(stycke(st)); });
     $("las-fel").textContent = "";
+    ritaKommentarer(x);
     if (location.hash !== "#kort-" + x.id) history.replaceState(null, "", "#kort-" + x.id);
     if (!$("las").open) $("las").showModal();
   }
@@ -112,6 +133,8 @@
         if (x.text) b.appendChild(el("p", "intro", intro(x.text)));
         var fot = el("div", "fot");
         if (x.omrade) fot.appendChild(el("span", "omr", x.omrade.toUpperCase()));
+        var nk = kortetsKommentarer(x).length;
+        if (nk) { var kn = el("span", "antal", nk + (nk === 1 ? " kommentar" : " kommentarer")); fot.appendChild(kn); }
         if (x.agare) { var v = el("span", "vem", initialer(x.agare)); v.title = x.agare; fot.appendChild(v); }
         b.appendChild(fot);
         b.addEventListener("click", function () { las(x); });
@@ -139,8 +162,10 @@
   }
 
   function ladda() {
-    return HV.api("kort").then(function (k) {
-      kort = k; fyllFilter(); rita();
+    // Svarar inte kommentarerna (funktionen inte driftsatt än) visas tavlan ändå, utan kommentarer.
+    var km = HV.api("kort", { vy: "kommentarer" }).then(function (r) { return r.filter(function (c) { return c.av && c.kort; }); }, function () { return []; });
+    return Promise.all([HV.api("kort"), km]).then(function (svar) {
+      var k = svar[0]; kort = k; kommentarer = svar[1]; fyllFilter(); rita();
       var m = /^#kort-(\d+)$/.exec(location.hash), d = m && k.filter(function (x) { return String(x.id) === m[1]; })[0];
       if (d && !$("ruta").open) las(d);
       var senast = k.reduce(function (a, x) { return !a || x.andrad > a.andrad ? x : a; }, null);
@@ -166,6 +191,14 @@
     (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () {
       $("las-fel").textContent = "Länken är kopierad. Den öppnar kortet för den som är inloggad på admin.";
     }, function () { $("las-fel").textContent = u; });
+  });
+  $("k-skicka").addEventListener("click", function () {
+    var x = laser, text = $("k-text").value.trim();
+    if (!x || !text) return;
+    $("k-skicka").disabled = true;
+    HV.api("kort", null, { gor: "kommentera", id: x.id, text: text })
+      .then(function () { $("k-text").value = ""; $("las-fel").textContent = ""; return ladda(); }, function (f) { $("las-fel").textContent = "Kommentaren sparades inte: " + f.message; })
+      .then(function () { $("k-skicka").disabled = false; });
   });
   $("f-avbryt").addEventListener("click", function () { $("ruta").close(); });
   $("filter").addEventListener("change", rita);
