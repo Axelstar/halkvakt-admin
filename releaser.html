@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Releaser · Halkvakt admin</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/meny.css">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .sektion { margin-top:22px; }
+  .verktyg { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  .flik { background:var(--panel); color:var(--text2); border:1px solid var(--kant); border-radius:20px; padding:8px 14px; font:500 14px var(--sans); cursor:pointer; min-height:40px; }
+  .flik[aria-pressed="true"] { background:var(--upp); color:var(--text); border-color:var(--skilje); }
+  .rel { padding:14px 0; border-top:1px dashed var(--skilje); display:grid; grid-template-columns:110px minmax(0,1fr); gap:6px 16px; }
+  .rel:first-of-type { border-top:0; padding-top:4px; }
+  .rel .datum { font:600 13px var(--mono); color:var(--text2); padding-top:2px; }
+  .rel .datum small { display:block; font:11px var(--mono); color:var(--dampad); font-weight:400; }
+  .rel .rad1 { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .rel b { font:600 16px var(--sans); }
+  .rel .version { font:13px var(--mono); color:var(--text2); }
+  .rel p { margin:6px 0 0; color:var(--text2); white-space:pre-line; max-width:74ch; }
+  .rel .lankar { display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+  .rel .lankar a { color:var(--gul); font:13px var(--mono); }
+  .rel .lankar button { margin-left:auto; }
+  .rel .vem { font:11px var(--mono); color:var(--dampad); }
+  @media (max-width:600px) { .rel { grid-template-columns:1fr; } }
+  .chip.iphone { background:#1f2a33; color:#cfe3f2; }
+  .chip.android { background:#1e2b22; color:#cdebd5; }
+  .chip.webb { background:#2a2433; color:#e2d6f2; }
+  .formular { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 16px; }
+  .formular .hel { grid-column:1 / -1; }
+  @media (max-width:600px) { .formular { grid-template-columns:1fr; } }
+  input[type=date], input[type=url] { width:100%; padding:10px 12px; background:var(--mark); color:var(--text); border:1px solid var(--kant); border-radius:8px; font:15px var(--sans); min-height:44px; color-scheme:dark; }
+  textarea#f-overblick { min-height:110px; resize:vertical; }
+  .knappar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px; }
+  .knappar .gul { margin-top:0; }
+  .tom { color:var(--dampad); font-size:14px; margin:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav id="hv-meny" aria-label="Meny"></nav>
+  <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
+  <div id="hv-innehall" hidden>
+    <h1><b>HALKVAKT</b>Releaser</h1>
+    <p class="ingress">Förslag på releaser och det som har släppts, för iPhone, Android och webben. Varje release har en kort överblick och länkar till artefakten och Claudes beskrivningssida.</p>
+    <p class="lapp-notis" id="notis" hidden></p>
+
+    <div class="verktyg" role="group" aria-label="Visa plattform">
+      <button class="flik" type="button" data-plattform="" aria-pressed="true">Alla</button>
+      <button class="flik" type="button" data-plattform="iphone" aria-pressed="false">iPhone</button>
+      <button class="flik" type="button" data-plattform="android" aria-pressed="false">Android</button>
+      <button class="flik" type="button" data-plattform="webb" aria-pressed="false">Webben</button>
+      <button class="gul" type="button" id="ny" style="margin:0 0 0 auto">Ny release</button>
+    </div>
+
+    <div class="ruta" id="formruta" hidden>
+      <h2 id="form-rubrik">Ny release</h2>
+      <form id="form" class="formular" novalidate>
+        <div>
+          <label for="f-status">Status</label>
+          <select id="f-status"><option value="forslag">Förslag</option><option value="slappt">Släppt</option></select>
+        </div>
+        <div>
+          <label for="f-plattform">Plattform</label>
+          <select id="f-plattform"><option value="iphone">iPhone</option><option value="android">Android</option><option value="webb">Webben</option></select>
+        </div>
+        <div>
+          <label for="f-version">Version</label>
+          <input type="text" id="f-version" maxlength="40" placeholder="t.ex. 0.4.4 (101)">
+        </div>
+        <div>
+          <label for="f-datum" id="f-datum-etikett">Tänkt datum (kan lämnas tomt)</label>
+          <input type="date" id="f-datum">
+        </div>
+        <div class="hel">
+          <label for="f-rubrik">Rubrik</label>
+          <input type="text" id="f-rubrik" maxlength="120" placeholder="t.ex. iPhone 0.4.4: röstens egen volym">
+        </div>
+        <div class="hel">
+          <label for="f-overblick">Kort överblick</label>
+          <textarea id="f-overblick" maxlength="4000" placeholder="Vad som är nytt, i några rader."></textarea>
+        </div>
+        <div>
+          <label for="f-artifakt">Länk till artefakten</label>
+          <input type="url" id="f-artifakt" placeholder="https://claude.ai/artifact/…">
+        </div>
+        <div>
+          <label for="f-beskrivning">Länk till beskrivningssidan från Claude</label>
+          <input type="url" id="f-beskrivning" placeholder="https://claude.ai/…">
+        </div>
+        <div class="hel knappar">
+          <button class="gul" type="submit" id="spara">Spara</button>
+          <button class="liten" type="button" id="avbryt">Avbryt</button>
+          <button class="liten rod" type="button" id="tabort" hidden>Ta bort</button>
+          <span class="meta" id="formbesked" role="status"></span>
+        </div>
+      </form>
+      <div class="fel" id="formfel" role="alert"></div>
+    </div>
+
+    <div class="sektion ruta">
+      <h2>Förslag</h2>
+      <div id="forslag"><p class="meta">Hämtar…</p></div>
+    </div>
+    <div class="sektion ruta">
+      <h2>Släppt</h2>
+      <div id="slappt"><p class="meta">Hämtar…</p></div>
+    </div>
+    <div class="fel" id="listfel" role="alert"></div>
+  </div>
+</div>
+<script src="assets/admin.js"></script>
+<script>
+(function () {
+  // Releases (Halkvakt sql/182, DECISIONS #1111): delen releaser i admin-funktionen läser och skriver, under menyvalet prioriteringar.
+  var NAMN = { iphone: "iPhone", android: "Android", webb: "Webben" };
+  // Shown only when the part does not answer yet: the five releases STATUS.md records, the same rows sql/182 puts in.
+  var EXEMPEL = [
+    { status: "slappt", plattform: "android", version: "0.4.2 (79)", datum: "2026-11-28", rubrik: "Android 0.4.2 i Google Play", overblick: "Godkänd av Google och publicerad till alla 28/11 00.03, med självstarten rättad (STATUS 28/11, DECISIONS #974, #975)." },
+    { status: "slappt", plattform: "iphone", version: "0.4.2 (76)", datum: "2026-11-27", rubrik: "iPhone 0.4.2 i App Store", overblick: "Släppt av Axel (STATUS 27/11)." },
+    { status: "slappt", plattform: "iphone", version: "0.4.1 (73)", datum: "2026-11-25", rubrik: "iPhone 0.4.1 i App Store", overblick: "Ute i App Store enligt Bengt (STATUS 25/11)." },
+    { status: "slappt", plattform: "android", version: "0.4.0 (49)", datum: "2026-11-14", rubrik: "Android 0.4.0 i Google Play", overblick: "Publicerad i produktion, med introduktionen och nya butikssidan (STATUS 14/11, DECISIONS #862)." },
+    { status: "slappt", plattform: "iphone", version: "0.4.0", datum: "2026-11-14", rubrik: "iPhone 0.4.0 i App Store", overblick: "Godkänd av App Review enligt App Store Connects svar (STATUS 14/11)." }
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  var alla = [], filter = "", redigerar = null, kanAndra = true;
+
+  function datumText(d) {
+    if (!d) return "";
+    return new Date(d + "T12:00:00Z").toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm", day: "numeric", month: "short", year: "numeric" });
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function rad(r) {
+    var d = el("div", "rel");
+    var dt = el("div", "datum", r.datum ? datumText(r.datum) : "Inget datum");
+    if (r.status === "forslag" && r.datum) dt.appendChild(el("small", null, "tänkt"));
+    d.appendChild(dt);
+    var info = el("div");
+    var r1 = el("div", "rad1");
+    r1.appendChild(el("span", "chip " + r.plattform, NAMN[r.plattform] || r.plattform));
+    if (r.version) r1.appendChild(el("span", "version", r.version));
+    info.appendChild(r1);
+    info.appendChild(el("b", null, r.rubrik));
+    if (r.overblick) info.appendChild(el("p", null, r.overblick));
+    var l = el("div", "lankar");
+    [["artifakt", "Artefakten"], ["beskrivning", "Beskrivningen från Claude"]].forEach(function (x) {
+      if (!r[x[0]]) return;
+      var a = el("a", null, x[1]); a.href = r[x[0]]; a.target = "_blank"; a.rel = "noopener"; l.appendChild(a);
+    });
+    if (r.andrad_av) l.appendChild(el("span", "vem", r.andrad_av === "sql/182" ? "ur STATUS.md" : "ändrad av " + r.andrad_av));
+    if (kanAndra && r.id) {
+      var k = el("button", "liten", "Ändra"); k.type = "button";
+      k.addEventListener("click", function () { oppna(r); });
+      l.appendChild(k);
+    }
+    info.appendChild(l);
+    d.appendChild(info);
+    return d;
+  }
+
+  function rita() {
+    var syns = alla.filter(function (r) { return !filter || r.plattform === filter; });
+    [["forslag", "Inga förslag än."], ["slappt", "Inget släppt än."]].forEach(function (s) {
+      var l = $(s[0]); l.textContent = "";
+      var rader = syns.filter(function (r) { return r.status === s[0]; });
+      if (s[0] === "forslag") rader.sort(function (a, b) { return (a.datum || "9999") < (b.datum || "9999") ? -1 : 1; });
+      else rader.sort(function (a, b) { return a.datum < b.datum ? 1 : -1; });
+      if (!rader.length) l.appendChild(el("p", "tom", s[1]));
+      rader.forEach(function (r) { l.appendChild(rad(r)); });
+    });
+  }
+
+  function ladda() {
+    return HV.api("releaser").then(function (r) { alla = r; kanAndra = true; $("notis").hidden = true; $("ny").hidden = false; rita(); }, function () {
+      alla = EXEMPEL; kanAndra = false; $("ny").hidden = true;
+      $("notis").hidden = false;
+      $("notis").textContent = "Releaserna går inte att spara än. Tills ändringen i Halkvakt (PR #2217, DECISIONS #1111) är i drift visar sidan de släpp som STATUS.md bokför.";
+      rita();
+    });
+  }
+
+  function statusAndrad() {
+    var slappt = $("f-status").value === "slappt";
+    $("f-datum-etikett").textContent = slappt ? "Datum när den släpptes" : "Tänkt datum (kan lämnas tomt)";
+  }
+
+  function oppna(r) {
+    redigerar = r || null;
+    $("form-rubrik").textContent = r ? "Ändra release" : "Ny release";
+    $("f-status").value = r ? r.status : "forslag";
+    $("f-plattform").value = r ? r.plattform : (filter || "iphone");
+    $("f-version").value = r ? r.version : "";
+    $("f-datum").value = r && r.datum ? r.datum : "";
+    $("f-rubrik").value = r ? r.rubrik : "";
+    $("f-overblick").value = r ? r.overblick : "";
+    $("f-artifakt").value = r && r.artifakt ? r.artifakt : "";
+    $("f-beskrivning").value = r && r.beskrivning ? r.beskrivning : "";
+    $("tabort").hidden = !r;
+    $("formfel").textContent = ""; $("formbesked").textContent = "";
+    statusAndrad();
+    $("formruta").hidden = false;
+    $("formruta").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("f-rubrik").focus({ preventScroll: true });
+  }
+
+  function stang() { $("formruta").hidden = true; redigerar = null; }
+
+  function felText(e) { var m = e && e.message && e.message !== "fel" ? e.message : "det gick inte att spara"; return m.charAt(0).toUpperCase() + m.slice(1) + "."; }
+
+  $("form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    $("formfel").textContent = "";
+    var kropp = {
+      gor: "spara", status: $("f-status").value, plattform: $("f-plattform").value, version: $("f-version").value,
+      datum: $("f-datum").value, rubrik: $("f-rubrik").value, overblick: $("f-overblick").value,
+      artifakt: $("f-artifakt").value.trim(), beskrivning: $("f-beskrivning").value.trim()
+    };
+    if (!kropp.rubrik.trim()) { $("formfel").textContent = "Skriv en rubrik."; return; }
+    if (kropp.status === "slappt" && !kropp.datum) { $("formfel").textContent = "Ett släpp behöver ett datum."; return; }
+    if ([kropp.artifakt, kropp.beskrivning].some(function (x) { return x && !/^https:\/\//.test(x); })) { $("formfel").textContent = "Länkarna ska börja med https://"; return; }
+    if (redigerar) kropp.id = redigerar.id;
+    $("spara").disabled = true;
+    HV.api("releaser", null, kropp).then(function () { stang(); return ladda(); }, function (e) { $("formfel").textContent = felText(e); })
+      .then(function () { $("spara").disabled = false; });
+  });
+  $("f-status").addEventListener("change", statusAndrad);
+  $("ny").addEventListener("click", function () { oppna(null); });
+  $("avbryt").addEventListener("click", stang);
+  $("tabort").addEventListener("click", function () {
+    if (!redigerar || !confirm("Ta bort releasen " + redigerar.rubrik + "?")) return;
+    HV.api("releaser", null, { gor: "tabort", id: redigerar.id }).then(function () { stang(); return ladda(); }, function (e) { $("formfel").textContent = felText(e); });
+  });
+  document.querySelectorAll("[data-plattform]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      filter = b.dataset.plattform;
+      document.querySelectorAll("[data-plattform]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      rita();
+    });
+  });
+
+  HV.sida("prioriteringar", function () { ladda(); });
+})();
+</script>
+</body>
+</html>
