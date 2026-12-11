@@ -17,14 +17,14 @@
   <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
   <div id="hv-innehall" hidden>
     <div class="sidhuvud">
-      <div><h1>Förare och kommuner</h1><p id="undertext">Telefoner som delar kommunen. Bara kommuner och par med minst 20 telefoner visas, avrundat till tiotal.</p></div>
+      <div><h1>Förare och kommuner</h1><p id="undertext">Telefoner som delar kommunen, exakta tal. Bara för teamet: statistik som visas utanför Halkvakt är avrundad och aldrig under 20 telefoner.</p></div>
       
     </div>
     <p class="lapp-notis" id="notis" hidden></p>
     <section class="rad-n" id="nyckeltal" aria-label="Nyckeltal"></section>
     <div class="falt">
       <section class="panel" style="flex:2 1 520px"><h2 class="stor">Kommuner</h2><p class="under" id="kom-under"></p><div id="kommuner"></div></section>
-      <section class="panel" style="flex:1 1 320px"><h2 class="stor">Där de pendlar</h2><p class="under">Telefoner som har varit i båda kommunerna de senaste 12 månaderna.</p><div id="par"></div></section>
+      <section class="panel" style="flex:1 1 320px"><h2 class="stor">Där de pendlar</h2><p class="under">Telefoner som har varit i båda kommunerna de senaste 12 månaderna. De 50 största paren.</p><div id="par"></div></section>
     </div>
   </div>
 </div>
@@ -32,21 +32,21 @@
 <script src="assets/sida.js"></script>
 <script>
 (function () {
-  // Förare och kommuner (Halkvakt DECISIONS #1065): app_enhet_kommun_stat() och kommunparen, båda med gränsen 20.
+  // Förare och kommuner (Halkvakt DECISIONS #1065, #1111): exakta tal per kommun och par ur admin_kommuner() (sql/182), bara internt.
   var $ = function (id) { return document.getElementById(id); };
   var T = HVS.tal, el = HVS.el;
   function ladda() {
-    return Promise.all([HV.api("oversikt", { dagar: 7 }), HV.api("detaljer", { dagar: 7 })]).then(function (r) {
-      var o = r[0], d = r[1], e = o.enheter || {}, k = o.kommuner || [];
+    return Promise.all([HV.api("oversikt", { dagar: 7 }), HV.api("detaljer", { dagar: 7 }), HV.api("kommuner")]).then(function (r) {
+      var o = r[0], d = r[1], km = r[2], e = o.enheter || {}, k = km.kommuner || [];
       HVS.testnotis($("notis"), e, d);
       HVS.nyckeltal($("nyckeltal"), [
         { etikett: "DELAR KOMMUNEN", varde: T(e.delar), sub: "iPhone " + T(e.ios) + " · Android " + T(e.android) },
-        { etikett: "KOMMUNER SOM VISAS", varde: T(k.length), sub: "av 290, med minst 20 telefoner" },
+        { etikett: "KOMMUNER MED FÖRARE", varde: T(k.length), sub: "av 290" },
         { etikett: "MED KOMMUNLISTA", varde: T(e.med_lista), sub: "har skickat kommunerna de varit i" }
       ]);
       $("kom-under").textContent = k.length ? "Störst först." : "";
-      HVS.stapelrader($("kommuner"), k.map(function (x) { return { namn: x.namn, antal: x.antal }; }), { tomt: "Ingen kommun har 20 telefoner än. När fler har en version som frågar fylls listan." });
-      HVS.stapelrader($("par"), (d.par || []).map(function (x) { return { namn: x.a_namn + "–" + x.b_namn, antal: x.antal }; }), { tomt: "Inget par har 20 telefoner än." });
+      HVS.stapelrader($("kommuner"), k.map(function (x) { return { namn: x.namn, antal: x.antal }; }), { tomt: "Ingen telefon delar kommunen än." });
+      HVS.stapelrader($("par"), (km.par || []).map(function (x) { return { namn: x.a_namn + "–" + x.b_namn, antal: x.antal }; }), { tomt: "Ingen telefon har varit i två kommuner än." });
     }, function () { $("undertext").textContent = "Förarna gick inte att hämta just nu."; });
   }
   HV.sida("statistik", ladda);
