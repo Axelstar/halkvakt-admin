@@ -14,7 +14,7 @@
     ["FÖRARE", [["forare", "Förare och kommuner", "statistik", "pin"], ["samtycken", "Samtycken", "statistik", "check"], ["appversioner", "Appversioner", "statistik", "phone"], ["app", "App", "statistik", "chart"]]],
     ["UTSKICK", [["notiser", "Notiser", "statistik", "bell"], ["erbjudanden", "Erbjudanden", "statistik", "tag"], ["social", "Halkvakt live", "social", "chat"]]],
     ["TILLVÄXT", [["statistik?vy=sajten", "Webb och sök", "statistik", "globe"], ["statistik?vy=annonser", "Annonser", "statistik", "chart"], ["statistik?vy=tidningar", "Tidningar", "statistik", "news"]]],
-    ["TEAMET", [["prioriteringar", "Projektkartan", "prioriteringar", "board"], ["projekt", "Bygget", "projekt", "map"], ["mallar", "Mallar och rutiner", "mallar", "file"], ["utbyggnad", "Förslag utbyggnad", "utbyggnad", "plus"]]],
+    ["TEAMET", [["prioriteringar", "Projektkartan", "prioriteringar", "board"], ["projekt", "Bygget", "projekt", "map"], ["mallar", "Mallar och rutiner", "mallar", "file"], ["utbyggnad", "Förslag utbyggnad", "utbyggnad", "plus"], ["releaser", "Releaser", "prioriteringar", "rocket"]]],
     ["KONTO", [["anvandare", "Användare", "anvandare", "users"], ["claude", "Claude", "claude", "spark"]]]
   ];
   var IKON = {
@@ -27,6 +27,7 @@
     chart: "M3 3v18h18M7 15l4-4 3 3 6-6", news: "M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h3",
     board: "M3 4h5v16H3zM10 4h5v10h-5zM17 4h4v6h-4z", map: "M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14",
     file: "M14 2H6v20h12V6zM14 2v4h4M8 13h8M8 17h8", plus: "M12 3v18M3 12h18",
+    rocket: "M9 15l-3-3c1-5 5-9 12-10c-1 7-5 11-10 12zM6 12l-3 1 2-4h4M12 18l-1 3 4-2v-4M15 9h.01M5 19c0-2 1-3 2-3s2 1 2 2-1 2-4 1",
     users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8a4 4 0 1 0 0-8M22 21v-2a4 4 0 0 0-3-3.9", spark: "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"
   };
   // The page we are on, as a menu href: "statistik?vy=annonser", "motorn", "./".

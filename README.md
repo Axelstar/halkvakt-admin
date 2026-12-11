@@ -32,6 +32,10 @@ En ändrad fil här är inte en deploy.
   och Google Plays installationsrapport), aktiva telefoner och varningar per dygn, och introduktionen steg för steg och valen per
   introversion. Läser `?del=app&fran=&till=` (admin_app() i Halkvakt sql/167, PR #2166). `?exempel=1` visar påhittade tal.
 - Förslag utbyggnad (Halkvakt DECISIONS #1029, Bengt 3/12): utredningar och förslag om hur Halkvakt kan byggas ut, som eget menyval. `utbyggnad.html` lägger in ett dokument från en Markdown-fil (rubriken är filens första rad med `# `) och visar det. Bilderna följer med i texten som `data:`-adresser; `assets/md.js` visar bara inbakade jpeg, png och webp, aldrig en adress. Delen `utbyggnad` i admin-funktionen sparar dokumenten i `admin_dokument` med `utb-` först i namnet, så de syns aldrig under Mallar, och tar texter upp till 3 000 000 tecken.
+- Releaser (Halkvakt FÖRSLAG DECISIONS #1111, Malin 11/12): `releaser.html` under TEAMET visar förslag på releaser och det som
+  har släppts per plattform (iPhone, Android, webben), med version, datum, kort överblick och länkar till artefakten och Claudes
+  beskrivningssida. Läser och skriver delen `releaser` (Halkvakt sql/182) under menyvalet `prioriteringar`. Svarar delen inte visas de
+  fem släpp som STATUS.md bokför, utan att något går att ändra.
 - Den nya panelen och Claude-kopplingen (Halkvakt DECISIONS #1060, Axel 5/12): menyn är en sidomeny grupperad efter jobb
   (`assets/meny.css`, laddad av alla sidor, också statistik.html och olyckor.html som har egna stilar). Startsidan är Översikten ur delen
   `oversikt`, Projektkartan är teamets tavla ur delen `kort` (menyvalet `prioriteringar`), och `claude.html` är både sidan Claude och
