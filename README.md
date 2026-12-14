@@ -36,6 +36,8 @@ En ändrad fil här är inte en deploy.
   har släppts per plattform (iPhone, Android, webben), med version, datum, kort överblick och länkar till artefakten och Claudes
   beskrivningssida. Läser och skriver delen `releaser` (Halkvakt sql/187) under menyvalet `prioriteringar`. Svarar delen inte visas de
   fem släpp som STATUS.md bokför, utan att något går att ändra.
+  Varje release har en klickbar beskrivning i en PRD:s form (en ny release får mallen ifylld) och kommentarer från de inloggade så
+  länge den är ett förslag (Malin 14/12). Den första är kommunnotiserna i 0.4.4.
 - Den nya panelen och Claude-kopplingen (Halkvakt DECISIONS #1060, Axel 5/12): menyn är en sidomeny grupperad efter jobb
   (`assets/meny.css`, laddad av alla sidor, också statistik.html och olyckor.html som har egna stilar). Startsidan är Översikten ur delen
   `oversikt`, Projektkartan är teamets tavla ur delen `kort` (menyvalet `prioriteringar`), och `claude.html` är både sidan Claude och

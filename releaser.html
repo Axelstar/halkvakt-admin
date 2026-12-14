@@ -39,6 +39,23 @@
   .knappar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px; }
   .knappar .gul { margin-top:0; }
   .tom { color:var(--dampad); font-size:14px; margin:0; }
+  .chip.bada { background:#2a2a1e; color:#efe6c2; }
+  .rel a.titel { color:var(--text); text-decoration:none; font:600 16px var(--sans); }
+  .rel a.titel:hover { color:var(--gul); }
+  .rel .harprd { font:11px var(--mono); color:var(--gul); }
+  .prd { max-width:78ch; }
+  .prd h2 { font:600 19px var(--sans); text-transform:none; letter-spacing:0; color:var(--text); margin:28px 0 8px; }
+  .prd h3 { font:600 15px var(--sans); margin:16px 0 6px; }
+  .prd > :first-child { margin-top:0; }
+  .prd table { border-collapse:collapse; width:100%; font-size:14px; margin:8px 0; }
+  .prd th, .prd td { border-top:1px dashed var(--skilje); padding:8px 12px 8px 0; text-align:left; vertical-align:top; }
+  .prd blockquote { margin:10px 0; padding:8px 14px; border-left:3px solid var(--gul); color:var(--text2); background:rgba(255,201,74,.05); }
+  textarea#prd-text { min-height:520px; font:13px/1.5 var(--mono); }
+  .kommentar { padding:12px 0; border-top:1px dashed var(--skilje); }
+  .kommentar:first-child { border-top:0; padding-top:0; }
+  .kommentar .vem { display:flex; gap:10px; align-items:center; font:12px var(--mono); color:var(--dampad); }
+  .kommentar p { margin:6px 0 0; white-space:pre-line; }
+  textarea#k-text { min-height:90px; }
 </style>
 </head>
 <body>
@@ -46,6 +63,7 @@
   <nav id="hv-meny" aria-label="Meny"></nav>
   <p class="ingress" id="hv-nej" hidden>Ditt konto har inte det här menyvalet.</p>
   <div id="hv-innehall" hidden>
+   <div id="vy-lista">
     <h1><b>HALKVAKT</b>Releaser</h1>
     <p class="ingress">Förslag på releaser och det som har släppts, för iPhone, Android och webben. Varje release har en kort överblick och länkar till artefakten och Claudes beskrivningssida.</p>
     <p class="lapp-notis" id="notis" hidden></p>
@@ -67,7 +85,7 @@
         </div>
         <div>
           <label for="f-plattform">Plattform</label>
-          <select id="f-plattform"><option value="iphone">iPhone</option><option value="android">Android</option><option value="webb">Webben</option></select>
+          <select id="f-plattform"><option value="iphone">iPhone</option><option value="android">Android</option><option value="bada">iPhone och Android</option><option value="webb">Webben</option></select>
         </div>
         <div>
           <label for="f-version">Version</label>
@@ -112,13 +130,42 @@
       <div id="slappt"><p class="meta">Hämtar…</p></div>
     </div>
     <div class="fel" id="listfel" role="alert"></div>
+   </div>
+
+   <div id="vy-release" hidden>
+    <div class="verktyg"><button class="liten" type="button" id="tillbaka">Alla releaser</button></div>
+    <h1 id="r-rubrik"></h1>
+    <div id="r-huvud"></div>
+    <div class="sektion ruta">
+      <div class="verktyg" style="justify-content:space-between"><h2 style="margin:0">Beskrivning</h2><button class="liten" type="button" id="prd-andra">Redigera beskrivningen</button></div>
+      <div class="text prd" id="prd-visa"></div>
+      <div id="prd-redigera" hidden>
+        <label for="prd-text">Beskrivningen i Markdown, i en PRD:s form</label>
+        <textarea id="prd-text" maxlength="50000"></textarea>
+        <div class="knappar"><button class="gul" type="button" id="prd-spara">Spara beskrivningen</button><button class="liten" type="button" id="prd-avbryt">Avbryt</button><span class="meta" id="prd-besked" role="status"></span></div>
+      </div>
+      <div class="fel" id="prd-fel" role="alert"></div>
+    </div>
+    <div class="sektion ruta">
+      <h2>Kommentarer</h2>
+      <div id="kommentarer"></div>
+      <form id="k-form" novalidate>
+        <label for="k-text">Din kommentar</label>
+        <textarea id="k-text" maxlength="4000" placeholder="Vad saknas, vad är oklart, vad ska ändras före släppet?"></textarea>
+        <div class="knappar"><button class="gul" type="submit" id="k-skicka">Kommentera</button><span class="meta" id="k-besked" role="status"></span></div>
+      </form>
+      <p class="tom" id="k-stangd" hidden>Releasen är släppt, och kommentarerna är stängda.</p>
+      <div class="fel" id="k-fel" role="alert"></div>
+    </div>
+   </div>
   </div>
 </div>
 <script src="assets/admin.js"></script>
+<script src="assets/md.js"></script>
 <script>
 (function () {
   // Releases (Halkvakt sql/187, DECISIONS #1126): delen releaser i admin-funktionen läser och skriver, under menyvalet prioriteringar.
-  var NAMN = { iphone: "iPhone", android: "Android", webb: "Webben" };
+  var NAMN = { iphone: "iPhone", android: "Android", bada: "iPhone och Android", webb: "Webben" };
   // Shown only when the part does not answer yet: the five releases STATUS.md records, the same rows sql/182 puts in.
   var EXEMPEL = [
     { status: "slappt", plattform: "android", version: "0.4.2 (79)", datum: "2026-11-28", rubrik: "Android 0.4.2 i Google Play", overblick: "Godkänd av Google och publicerad till alla 28/11 00.03, med självstarten rättad (STATUS 28/11, DECISIONS #974, #975)." },
@@ -128,7 +175,7 @@
     { status: "slappt", plattform: "iphone", version: "0.4.0", datum: "2026-11-14", rubrik: "iPhone 0.4.0 i App Store", overblick: "Godkänd av App Review enligt App Store Connects svar (STATUS 14/11)." }
   ];
   var $ = function (id) { return document.getElementById(id); };
-  var alla = [], filter = "", redigerar = null, kanAndra = true;
+  var alla = [], filter = "", redigerar = null, kanAndra = true, jagEpost = "", oppen = null;
 
   function datumText(d) {
     if (!d) return "";
@@ -138,7 +185,7 @@
 
   function rad(r) {
     var d = el("div", "rel");
-    var dt = el("div", "datum", r.datum ? datumText(r.datum) : "Inget datum");
+    var dt = el("div", "datum", r.datum ? datumText(r.datum) : "Inget datum än");
     if (r.status === "forslag" && r.datum) dt.appendChild(el("small", null, "tänkt"));
     d.appendChild(dt);
     var info = el("div");
@@ -146,15 +193,18 @@
     r1.appendChild(el("span", "chip " + r.plattform, NAMN[r.plattform] || r.plattform));
     if (r.version) r1.appendChild(el("span", "version", r.version));
     info.appendChild(r1);
-    info.appendChild(el("b", null, r.rubrik));
+    if (r.id) {
+      var t = el("a", "titel", r.rubrik); t.href = "#" + r.id; info.appendChild(t);
+      if (r.prd) info.appendChild(el("span", "harprd", "  Beskrivning →"));
+    } else info.appendChild(el("b", null, r.rubrik));
     if (r.overblick) info.appendChild(el("p", null, r.overblick));
     var l = el("div", "lankar");
     [["artifakt", "Artefakten"], ["beskrivning", "Beskrivningen från Claude"]].forEach(function (x) {
       if (!r[x[0]]) return;
       var a = el("a", null, x[1]); a.href = r[x[0]]; a.target = "_blank"; a.rel = "noopener"; l.appendChild(a);
     });
-    if (r.andrad_av) l.appendChild(el("span", "vem", r.andrad_av === "sql/187" ? "ur STATUS.md" : "ändrad av " + r.andrad_av));
-    if (kanAndra && r.id) {
+    if (r.andrad_av) l.appendChild(el("span", "vem", r.andrad_av === "sql/187" ? "inlagd ur repot" : "ändrad av " + r.andrad_av));
+    if (kanAndra && r.id && !r.vy) {
       var k = el("button", "liten", "Ändra"); k.type = "button";
       k.addEventListener("click", function () { oppna(r); });
       l.appendChild(k);
@@ -165,7 +215,7 @@
   }
 
   function rita() {
-    var syns = alla.filter(function (r) { return !filter || r.plattform === filter; });
+    var syns = alla.filter(function (r) { return !filter || r.plattform === filter || (r.plattform === "bada" && (filter === "iphone" || filter === "android")); });
     [["forslag", "Inga förslag än."], ["slappt", "Inget släppt än."]].forEach(function (s) {
       var l = $(s[0]); l.textContent = "";
       var rader = syns.filter(function (r) { return r.status === s[0]; });
@@ -177,7 +227,7 @@
   }
 
   function ladda() {
-    return HV.api("releaser").then(function (r) { alla = r; kanAndra = true; $("notis").hidden = true; $("ny").hidden = false; rita(); }, function () {
+    return HV.api("releaser").then(function (r) { alla = r; kanAndra = true; $("notis").hidden = true; $("ny").hidden = false; rita(); vag(); }, function () {
       alla = EXEMPEL; kanAndra = false; $("ny").hidden = true;
       $("notis").hidden = false;
       $("notis").textContent = "Releaserna går inte att spara än. Tills ändringen i Halkvakt (PR #2217, DECISIONS #1126) är i drift visar sidan de släpp som STATUS.md bokför.";
@@ -244,7 +294,73 @@
     });
   });
 
-  HV.sida("prioriteringar", function () { ladda(); });
+  // ---------- One release: its description (a PRD) and the team's comments (Malin 14/12) ----------
+  function tid(iso) { return new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe/Stockholm", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+
+  function visaRelease(d) {
+    var r = d.release; oppen = r;
+    $("vy-lista").hidden = true; $("vy-release").hidden = false;
+    $("r-rubrik").textContent = r.rubrik;
+    var h = $("r-huvud"); h.textContent = "";
+    h.appendChild(rad(Object.assign({}, r, { vy: true })));
+    h.querySelector("a.titel") && h.querySelector("a.titel").remove();
+    var hp = h.querySelector(".harprd"); if (hp) hp.remove();
+    $("prd-visa").innerHTML = r.prd ? HVmd(r.prd.replace(/^# [^\n]*\n+/, "")) : '<p class="tom">Ingen beskrivning än.</p>';
+    $("prd-andra").hidden = !kanAndra; $("prd-redigera").hidden = true; $("prd-visa").hidden = false;
+    $("prd-fel").textContent = ""; $("prd-besked").textContent = "";
+    var oppenForKommentar = r.status === "forslag";
+    $("k-form").hidden = !oppenForKommentar; $("k-stangd").hidden = oppenForKommentar;
+    var l = $("kommentarer"); l.textContent = "";
+    if (!d.kommentarer.length) l.appendChild(el("p", "tom", oppenForKommentar ? "Inga kommentarer än." : "Inga kommentarer."));
+    d.kommentarer.forEach(function (k) {
+      var div = el("div", "kommentar"), v = el("div", "vem");
+      v.appendChild(el("span", null, k.av + " · " + tid(k.skapad)));
+      if (k.av === jagEpost) {
+        var b = el("button", "liten rod", "Ta bort"); b.type = "button";
+        b.addEventListener("click", function () {
+          if (!confirm("Ta bort din kommentar?")) return;
+          HV.api("releaser", null, { gor: "tabortkommentar", kommentar: k.id }).then(function () { return oppna1(r.id); }, function (e) { $("k-fel").textContent = felText(e); });
+        });
+        v.appendChild(b);
+      }
+      div.appendChild(v); div.appendChild(el("p", null, k.text)); l.appendChild(div);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function oppna1(id) {
+    return HV.api("releaser", { id: id }).then(visaRelease, function () { location.hash = ""; });
+  }
+
+  function vag() {
+    var id = location.hash.slice(1);
+    if (id && kanAndra) oppna1(id);
+    else { $("vy-release").hidden = true; $("vy-lista").hidden = false; oppen = null; }
+  }
+
+  $("tillbaka").addEventListener("click", function () { history.pushState(null, "", location.pathname); vag(); ladda(); });
+  window.addEventListener("hashchange", vag);
+  $("prd-andra").addEventListener("click", function () {
+    $("prd-text").value = oppen.prd || ""; $("prd-visa").hidden = true; $("prd-redigera").hidden = false; $("prd-text").focus();
+  });
+  $("prd-avbryt").addEventListener("click", function () { $("prd-redigera").hidden = true; $("prd-visa").hidden = false; });
+  $("prd-spara").addEventListener("click", function () {
+    var r = oppen, kropp = { gor: "spara", id: r.id, status: r.status, plattform: r.plattform, version: r.version, datum: r.datum || "",
+      rubrik: r.rubrik, overblick: r.overblick, artifakt: r.artifakt || "", beskrivning: r.beskrivning || "", prd: $("prd-text").value };
+    $("prd-spara").disabled = true;
+    HV.api("releaser", null, kropp).then(function () { return oppna1(r.id); }, function (e) { $("prd-fel").textContent = felText(e); })
+      .then(function () { $("prd-spara").disabled = false; });
+  });
+  $("k-form").addEventListener("submit", function (ev) {
+    ev.preventDefault(); $("k-fel").textContent = "";
+    var text = $("k-text").value.trim();
+    if (!text) { $("k-fel").textContent = "Skriv en kommentar."; return; }
+    $("k-skicka").disabled = true;
+    HV.api("releaser", null, { gor: "kommentera", id: oppen.id, text: text }).then(function () { $("k-text").value = ""; return oppna1(oppen.id); },
+      function (e) { $("k-fel").textContent = felText(e); }).then(function () { $("k-skicka").disabled = false; });
+  });
+
+  HV.sida("prioriteringar", function (jag) { jagEpost = (jag && jag.epost) || ""; ladda(); });
 })();
 </script>
 </body>
