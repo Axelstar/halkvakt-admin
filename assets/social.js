@@ -78,20 +78,27 @@
     omslag.addEventListener("click", function () { skicka({ typ: "paus" }); skicka({ typ: "till", t: omslagTid || 0 }); });
     k.appendChild(spela); k.appendChild(start); k.appendChild(omslag); k.appendChild(reg); k.appendChild(tidT);
     hel.appendChild(r.el); hel.appendChild(k);
-    var paus = false, drar = false;
+    var paus = false, drar = false, delar = null, del = -1, nyaDelar = null;
     function skicka(d) { if (f.contentWindow) f.contentWindow.postMessage(d, "*"); }
     function sek(x) { return x.toFixed(1).replace(".", ","); }
     window.addEventListener("message", function (e) {
       if (e.source !== f.contentWindow || !e.data || e.data.typ !== "tid") return;
       reg.max = e.data.langd; if (!drar) reg.value = e.data.t;
+      // A carousel (Halkvakt DECISIONS #1130): one part plays on a loop, as its slide does when the viewer has swiped to it.
+      if (e.data.delar && !delar) { delar = e.data.delar; if (nyaDelar) nyaDelar(delar.length); }
+      if (del >= 0 && delar && !paus && (e.data.t >= delar[del][1] || e.data.t < delar[del][0] - 0.1)) skicka({ typ: "till", t: delar[del][0] });
       paus = e.data.paus; spela.textContent = paus ? "Spela" : "Pausa";
       tidT.textContent = sek(e.data.t) + " / " + sek(e.data.langd) + " s";
     });
     spela.addEventListener("click", function () { skicka({ typ: paus ? "spela" : "paus" }); });
-    start.addEventListener("click", function () { skicka({ typ: "paus" }); skicka({ typ: "till", t: 0 }); });
+    start.addEventListener("click", function () { skicka({ typ: "paus" }); skicka({ typ: "till", t: del >= 0 && delar ? delar[del][0] : 0 }); });
     reg.addEventListener("input", function () { drar = true; skicka({ typ: "paus" }); skicka({ typ: "till", t: Number(reg.value) }); });
     reg.addEventListener("change", function () { drar = false; });
-    return { el: hel, visa: r.visa };
+    return { el: hel, visa: r.visa,
+      /** Show only part i of the film (a carousel), or the whole film with -1. */
+      del: function (i) { del = i; if (i >= 0 && delar) { skicka({ typ: "till", t: delar[i][0] }); skicka({ typ: "spela" }); } },
+      /** Called with the number of parts once the film has said them. */
+      delarna: function (fn) { nyaDelar = fn; if (delar) fn(delar.length); } };
   }
 
   // X for a tip, as posta.mjs textXTips(): the Instagram text whole if it fits, otherwise whole lines and #halkvakt last.

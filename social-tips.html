@@ -130,8 +130,13 @@
           <div id="t-bild"></div>
           <div id="t-filmruta" hidden>
             <h2 style="margin-top:18px">Filmen</h2>
-            <p class="meta" style="margin:0 0 8px">Postas som reel på Instagram och Facebook. X får bilden ovan.</p>
+            <p class="meta" style="margin:0 0 8px" id="t-filmmeta">Postas som reel på Instagram och Facebook. X får bilden ovan.</p>
             <div id="t-film" style="max-width:300px"></div>
+            <div id="t-delar" hidden><div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+              <button type="button" class="liten" id="t-delfore" aria-label="Föregående del">‹</button>
+              <span class="meta" id="t-delnr"></span>
+              <button type="button" class="liten" id="t-delnasta" aria-label="Nästa del">›</button>
+            </div></div>
           </div>
           <h2 style="margin-top:18px">Så ser inlägget ut</h2>
           <div class="flikar" role="tablist" aria-label="Kanal">
@@ -146,6 +151,10 @@
           <select id="t-kategori"></select>
           <label for="t-filmval">Film av appens skärmar</label>
           <select id="t-filmval"><option value="">Ingen film, bara bilden</option></select>
+          <div id="t-sattrad" hidden>
+            <label for="t-satt">Hur filmen postas</label>
+            <select id="t-satt"><option value="reel">Som reel, hela filmen</option><option value="karusell">Som karusell, en del per bild att svepa mellan</option></select>
+          </div>
           <label for="t-rub"><span>Rubriken i bilden (får vara tom)</span><span class="n" id="n-rub"></span></label>
           <input type="text" id="t-rub">
           <label for="t-under"><span>Texten i bilden</span><span class="n" id="n-under"></span></label>
@@ -265,14 +274,33 @@
     Object.keys(m.FILMER).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = m.FILMER[k].namn; $("t-filmval").appendChild(o); });
     if (oppen) { $("t-filmval").value = oppen.film || ""; visaFilm(); }
   }, function () {});
+  // A carousel (Halkvakt sql/191, DECISIONS #1130): the film's parts as slides, stepped through here as the viewer swipes.
+  var delNr = 0, delAntal = 0;
   function visaFilm() {
-    var k = $("t-filmval").value;
-    $("t-filmruta").hidden = !k || !FI;
-    if (!k || !FI || k === visadFilm && filmRam) return;
-    visadFilm = k; $("t-film").textContent = ""; filmRam = SOCIAL.filmRam(FI.FILMER[k].omslagTid || 0); $("t-film").appendChild(filmRam.el);
-    SOCIAL.filmHtml(FI.FILMER[k]).then(function (h) { filmRam.visa(h); });
+    var k = $("t-filmval").value, karusell = !!k && $("t-satt").value === "karusell";
+    $("t-filmruta").hidden = !k || !FI; $("t-sattrad").hidden = !k;
+    $("t-filmmeta").textContent = karusell
+      ? "Postas som karusell: på Instagram blir varje del en egen bild, eller en kort film där något rör sig, i 4:5. Facebook får delarna som foton i ett inlägg och X de fyra första."
+      : "Postas som reel på Instagram och Facebook. X får bilden ovan.";
+    if (k && FI && (k !== visadFilm || !filmRam)) {
+      visadFilm = k; delNr = 0; delAntal = 0; $("t-film").textContent = ""; filmRam = SOCIAL.filmRam(FI.FILMER[k].omslagTid || 0); $("t-film").appendChild(filmRam.el);
+      SOCIAL.filmHtml(FI.FILMER[k]).then(function (h) { filmRam.visa(h); });
+      filmRam.delarna(function (n) { delAntal = n; visaDel(); });
+    }
+    visaDel();
   }
+  function visaDel() {
+    var karusell = !!$("t-filmval").value && $("t-satt").value === "karusell";
+    $("t-delar").hidden = !karusell || !delAntal;
+    if (!filmRam) return;
+    filmRam.del(karusell && delAntal ? delNr : -1);
+    $("t-delnr").textContent = "Del " + (delNr + 1) + " av " + delAntal;
+    $("t-delfore").disabled = delNr <= 0; $("t-delnasta").disabled = delNr >= delAntal - 1;
+  }
+  $("t-delfore").addEventListener("click", function () { if (delNr > 0) { delNr--; visaDel(); } });
+  $("t-delnasta").addEventListener("click", function () { if (delNr < delAntal - 1) { delNr++; visaDel(); } });
   $("t-filmval").addEventListener("change", function () { visadFilm = null; visaFilm(); });
+  $("t-satt").addEventListener("change", function () { delNr = 0; visaFilm(); });
 
   function rad(t, nr) {
     var b = el("button", "tips"); b.type = "button";
@@ -281,7 +309,7 @@
     smaRamar.push({ r: r, t: t }); if (M) r.visa(M.tipsHtml(medBank(t)));
     var info = el("span", "info"), r1 = el("span", "rad1");
     r1.appendChild(el("span", "chip mork", KAT[t.kategori] || t.kategori));
-    if (t.film) r1.appendChild(el("span", "chip", "▶ Film"));
+    if (t.film) r1.appendChild(el("span", "chip", t.karusell ? "▶ Karusell" : "▶ Film"));
     if (t.status === "forslag" && redigerad(t)) r1.appendChild(el("span", "chip", "Ändrad " + SOCIAL.tid(t.andrad, true)));
     r1.appendChild(el("span", "status " + t.status, STATUS[t.status]));
     var meta = t.status === "postad" ? "postat " + SOCIAL.tid(t.postad, true) : t.status === "godkand" ? "av " + (t.godkand_av || "") : "från " + (t.foreslagen_av || "okänd");
@@ -419,7 +447,7 @@
 
   // ---------- The editor ----------
   // Until the list of films has loaded, the tip keeps its film (a save then must not take it away).
-  function falt() { return Object.assign({ film: FI ? $("t-filmval").value : (oppen && oppen.film) || "", kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim(), text: $("t-fb").value.trim(), text_ig: $("t-ig").value.trim() }, fotoOchTal()); }
+  function falt() { return Object.assign({ film: FI ? $("t-filmval").value : (oppen && oppen.film) || "", karusell: FI ? !!$("t-filmval").value && $("t-satt").value === "karusell" : !!(oppen && oppen.karusell), kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim(), text: $("t-fb").value.trim(), text_ig: $("t-ig").value.trim() }, fotoOchTal()); }
   var ritaTimer = null;
   function uppdatera() {
     [["rub", "t-rub"], ["under", "t-under"], ["fb", "t-fb"], ["ig", "t-ig"], ["fotoav", "t-fotoav"], ["stat", "t-stat"], ["stattext", "t-stattext"], ["kalla", "t-kalla"]].forEach(function (p) {
@@ -452,10 +480,11 @@
     $("t-kategori").value = t.kategori; $("t-rub").value = t.rubrik; $("t-under").value = t.underrad || ""; $("t-fb").value = t.text; $("t-ig").value = t.text_ig;
     for (var fid in FOTOFALT) $(fid).value = t[FOTOFALT[fid]] || "";
     $("t-visabild").checked = t.visa_bild !== false;
-    $("t-filmval").value = t.film || "";
+    $("t-filmval").value = t.film || ""; delNr = 0;
+    $("t-satt").value = t.karusell ? "karusell" : "reel";
     $("t-tema").value = t.tema || "";
     var andras = t.status === "forslag" || t.status === "godkand";
-    ["t-kategori", "t-filmval", "t-tema", "t-rub", "t-under", "t-fb", "t-ig", "t-visabild"].concat(Object.keys(FOTOFALT)).forEach(function (x) { $(x).disabled = !andras || !igang; });
+    ["t-kategori", "t-filmval", "t-satt", "t-tema", "t-rub", "t-under", "t-fb", "t-ig", "t-visabild"].concat(Object.keys(FOTOFALT)).forEach(function (x) { $(x).disabled = !andras || !igang; });
     $("godkann").hidden = !andras || !igang; $("spara").hidden = !andras || !igang; $("slang").hidden = !andras || t.id === "ny" || !igang;
     $("aterta").hidden = t.status !== "slangd" || !igang;
     $("godkann").textContent = t.status === "godkand" ? "Spara och godkänn igen" : "Godkänn och lägg i kön";
