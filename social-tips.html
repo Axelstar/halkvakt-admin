@@ -372,7 +372,7 @@
       function (e) { besked.textContent = "Ordningen sparades inte: " + e.message + "."; });
   }
 
-  // The queue in the order it is posted (Halkvakt DECISIONS #1100): ordered ones first, then the rest in the order they were approved.
+  // The queue in the order it is posted (Halkvakt DECISIONS #1126): ordered ones first, then the rest in the order they were approved.
   function konordning(a, b) {
     var oa = a.ordning != null, ob = b.ordning != null;
     if (oa !== ob) return oa ? -1 : 1;
