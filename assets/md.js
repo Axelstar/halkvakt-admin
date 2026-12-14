@@ -6,7 +6,7 @@ var HVmd = (function () {
     s = esc(s).replace(/`([^`]+)`/g, function (_, k) { kod.push(k); return "\u0000" + (kod.length - 1) + "\u0000"; });
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
     s = s.replace(/(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,;:)])/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
-    // ==text== marks what must be looked over before a release (Malin 14/12): yellow on the Releaser page.
+    // ==text== marks what must be looked over before a release (Malin 14/12): red on the Releaser page.
     s = s.replace(/==([^=\n]+?)==/g, '<mark class="granska">$1</mark>');
     s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
     return s.replace(/\u0000(\d+)\u0000/g, function (_, i) { return "<code>" + kod[+i] + "</code>"; });
