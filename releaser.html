@@ -56,6 +56,15 @@
   .kommentar .vem { display:flex; gap:10px; align-items:center; font:12px var(--mono); color:var(--dampad); }
   .kommentar p { margin:6px 0 0; white-space:pre-line; }
   textarea#k-text { min-height:90px; }
+  mark.kmark { background:rgba(255,201,74,.22); color:inherit; border-bottom:2px solid var(--gul); cursor:pointer; padding:0 1px; }
+  mark.kmark.blink { background:rgba(255,201,74,.55); }
+  .citat { margin:6px 0 0; padding:6px 10px; border-left:3px solid var(--gul); background:rgba(255,201,74,.06); font-size:13px; color:var(--text2); cursor:pointer; white-space:pre-line; }
+  .citat.borta { border-left-color:var(--skilje); cursor:default; }
+  .kommentar.blink { background:rgba(255,201,74,.08); }
+  #markera-knapp { position:absolute; z-index:20; background:var(--gul); color:var(--mark); border:0; border-radius:20px; padding:8px 14px; font:600 13px var(--sans); box-shadow:0 4px 18px rgba(0,0,0,.5); cursor:pointer; min-height:36px; }
+  #k-citat { margin:8px 0 0; }
+  details.stangda { margin-top:14px; } details.stangda summary { cursor:pointer; font:12px var(--mono); color:var(--dampad); min-height:32px; }
+  .kommentar.stangd p, .kommentar.stangd .citat { opacity:.65; }
 </style>
 </head>
 <body>
@@ -148,8 +157,10 @@
     </div>
     <div class="sektion ruta">
       <h2>Kommentarer</h2>
+      <p class="meta" id="k-hjalp" style="margin:0 0 10px">Markera ett ord eller en rad i beskrivningen för att kommentera just den.</p>
       <div id="kommentarer"></div>
       <form id="k-form" novalidate>
+        <div id="k-citat" hidden><div class="citat" id="k-citat-text"></div><button class="liten" type="button" id="k-citat-bort" style="margin-top:6px">Kommentera hela beskrivningen i stället</button></div>
         <label for="k-text">Din kommentar</label>
         <textarea id="k-text" maxlength="4000" placeholder="Vad saknas, vad är oklart, vad ska ändras före släppet?"></textarea>
         <div class="knappar"><button class="gul" type="submit" id="k-skicka">Kommentera</button><span class="meta" id="k-besked" role="status"></span></div>
@@ -160,6 +171,7 @@
    </div>
   </div>
 </div>
+<button type="button" id="markera-knapp" hidden>Kommentera markeringen</button>
 <script src="assets/admin.js"></script>
 <script src="assets/md.js"></script>
 <script>
@@ -203,7 +215,7 @@
       if (!r[x[0]]) return;
       var a = el("a", null, x[1]); a.href = r[x[0]]; a.target = "_blank"; a.rel = "noopener"; l.appendChild(a);
     });
-    if (r.andrad_av) l.appendChild(el("span", "vem", r.andrad_av === "sql/187" ? "inlagd ur repot" : "ändrad av " + r.andrad_av));
+    if (r.andrad_av) l.appendChild(el("span", "vem", /^sql\//.test(r.andrad_av) ? "inlagd ur repot" : "ändrad av " + r.andrad_av));
     if (kanAndra && r.id && !r.vy) {
       var k = el("button", "liten", "Ändra"); k.type = "button";
       k.addEventListener("click", function () { oppna(r); });
@@ -309,24 +321,113 @@
     $("prd-andra").hidden = !kanAndra; $("prd-redigera").hidden = true; $("prd-visa").hidden = false;
     $("prd-fel").textContent = ""; $("prd-besked").textContent = "";
     var oppenForKommentar = r.status === "forslag";
-    $("k-form").hidden = !oppenForKommentar; $("k-stangd").hidden = oppenForKommentar;
+    $("k-form").hidden = !oppenForKommentar; $("k-stangd").hidden = oppenForKommentar; $("k-hjalp").hidden = !oppenForKommentar;
+    nyttCitat(null);
+    var hittade = markeraCitat(d.kommentarer.filter(function (k) { return k.citat && !k.stangd; }));
     var l = $("kommentarer"); l.textContent = "";
-    if (!d.kommentarer.length) l.appendChild(el("p", "tom", oppenForKommentar ? "Inga kommentarer än." : "Inga kommentarer."));
-    d.kommentarer.forEach(function (k) {
-      var div = el("div", "kommentar"), v = el("div", "vem");
-      v.appendChild(el("span", null, k.av + " · " + tid(k.skapad)));
-      if (k.av === jagEpost) {
-        var b = el("button", "liten rod", "Ta bort"); b.type = "button";
-        b.addEventListener("click", function () {
-          if (!confirm("Ta bort din kommentar?")) return;
-          HV.api("releaser", null, { gor: "tabortkommentar", kommentar: k.id }).then(function () { return oppna1(r.id); }, function (e) { $("k-fel").textContent = felText(e); });
-        });
-        v.appendChild(b);
-      }
-      div.appendChild(v); div.appendChild(el("p", null, k.text)); l.appendChild(div);
-    });
+    var oppna = d.kommentarer.filter(function (k) { return !k.stangd; }), stangda = d.kommentarer.filter(function (k) { return k.stangd; });
+    if (!oppna.length) l.appendChild(el("p", "tom", oppenForKommentar ? "Inga öppna kommentarer." : "Inga kommentarer."));
+    oppna.forEach(function (k) { l.appendChild(kommentarRad(k, hittade[k.id], r)); });
+    if (stangda.length) {
+      var det = el("details", "stangda"); det.appendChild(el("summary", null, "Stängda (" + stangda.length + ")"));
+      stangda.forEach(function (k) { det.appendChild(kommentarRad(k, false, r)); });
+      l.appendChild(det);
+    }
     window.scrollTo(0, 0);
   }
+
+  function kommentarRad(k, hittad, r) {
+    var div = el("div", "kommentar" + (k.stangd ? " stangd" : "")); div.id = "k-" + k.id;
+    var v = el("div", "vem");
+    v.appendChild(el("span", null, k.av + " · " + tid(k.skapad) + (k.stangd ? " · stängd av " + k.stangd_av + " " + tid(k.stangd) : "")));
+    var knapp = function (text, cls, fn) { var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); v.appendChild(b); };
+    knapp(k.stangd ? "Öppna igen" : "Stäng", "liten", function () {
+      HV.api("releaser", null, { gor: k.stangd ? "oppna" : "stang", kommentar: k.id }).then(function () { return oppna1(r.id); }, function (e) { $("k-fel").textContent = felText(e); });
+    });
+    if (k.av === jagEpost) knapp("Ta bort", "liten rod", function () {
+      if (!confirm("Ta bort din kommentar?")) return;
+      HV.api("releaser", null, { gor: "tabortkommentar", kommentar: k.id }).then(function () { return oppna1(r.id); }, function (e) { $("k-fel").textContent = felText(e); });
+    });
+    div.appendChild(v);
+    if (k.citat) {
+      var c = el("div", "citat" + (hittad || k.stangd ? "" : " borta"), k.citat);
+      if (hittad) c.addEventListener("click", function () { blinka(document.querySelector('mark[data-k="' + k.id + '"]')); });
+      div.appendChild(c);
+      if (!hittad && !k.stangd) div.appendChild(el("p", "meta", "Texten har ändrats sedan kommentaren skrevs, så markeringen hittas inte."));
+    }
+    div.appendChild(el("p", null, k.text));
+    return div;
+  }
+
+  function blinka(e) {
+    if (!e) return;
+    e.scrollIntoView({ behavior: "smooth", block: "center" });
+    e.classList.add("blink"); setTimeout(function () { e.classList.remove("blink"); }, 1400);
+  }
+
+  // The description's text nodes, in order, with where each starts in the whole text.
+  function textnoder(rot) {
+    var ut = [], pos = 0, w = document.createTreeWalker(rot, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) { ut.push({ n: n, start: pos }); pos += n.nodeValue.length; }
+    return ut;
+  }
+
+  // Underline each open comment's quote: its forekomst-th occurrence in the rendered text. Returns which were found.
+  function markeraCitat(lista) {
+    var rot = $("prd-visa"), hittade = {};
+    lista.forEach(function (k) {
+      var noder = textnoder(rot), hel = noder.map(function (x) { return x.n.nodeValue; }).join("");
+      var i = -1; for (var f = 0; f <= (k.forekomst || 0); f++) { i = hel.indexOf(k.citat, i + 1); if (i < 0) break; }
+      if (i < 0) return;
+      var slut = i + k.citat.length;
+      noder.forEach(function (x) {
+        var a = Math.max(i, x.start), b = Math.min(slut, x.start + x.n.nodeValue.length);
+        if (a >= b) return;
+        var bit = x.n;
+        if (b - x.start < bit.nodeValue.length) bit.splitText(b - x.start);
+        if (a > x.start) bit = bit.splitText(a - x.start);
+        var m = document.createElement("mark"); m.className = "kmark"; m.dataset.k = k.id; m.title = k.av + ": " + k.text;
+        bit.parentNode.insertBefore(m, bit); m.appendChild(bit);
+        m.addEventListener("click", function () { blinka($("k-" + k.id)); });
+      });
+      hittade[k.id] = true;
+    });
+    return hittade;
+  }
+
+  // A selection inside the description becomes the quote of the next comment.
+  var markering = null;
+  function nyttCitat(c) {
+    markering = c;
+    $("k-citat").hidden = !c; $("k-citat-text").textContent = c ? c.citat : "";
+  }
+  function lasMarkering() {
+    var knapp = $("markera-knapp"), sel = window.getSelection(), rot = $("prd-visa");
+    knapp.hidden = true;
+    if (!oppen || oppen.status !== "forslag" || !kanAndra || !sel || sel.isCollapsed || !sel.rangeCount) return;
+    var rng = sel.getRangeAt(0);
+    if (!rot.contains(rng.commonAncestorContainer)) return;
+    var citat = sel.toString().replace(/\s+/g, " ").trim();
+    if (!citat || citat.length > 1000) return;
+    var fore = document.createRange(); fore.setStart(rot, 0); fore.setEnd(rng.startContainer, rng.startOffset);
+    var start = fore.toString().length, hel = rot.textContent, raa = sel.toString(), lead = raa.length - raa.replace(/^\s+/, "").length;
+    // Which occurrence of the quote this is: the number of earlier ones in the text. A selection across paragraphs is not offered.
+    var forekomst = 0, i = -1;
+    if (hel.indexOf(citat) < 0) citat = raa.trim();
+    while ((i = hel.indexOf(citat, i + 1)) >= 0 && i < start + lead) forekomst++;
+    if (hel.indexOf(citat) < 0) return;
+    var box = rng.getBoundingClientRect();
+    knapp.style.top = (window.scrollY + box.bottom + 8) + "px";
+    knapp.style.left = Math.max(8, Math.min(window.scrollX + box.left, window.scrollX + document.documentElement.clientWidth - 220)) + "px";
+    knapp.hidden = false;
+    knapp.onclick = function () {
+      knapp.hidden = true; nyttCitat({ citat: citat, forekomst: forekomst });
+      sel.removeAllRanges(); $("k-form").scrollIntoView({ behavior: "smooth", block: "center" }); $("k-text").focus({ preventScroll: true });
+    };
+  }
+  document.addEventListener("mouseup", function () { setTimeout(lasMarkering, 0); });
+  document.addEventListener("touchend", function () { setTimeout(lasMarkering, 50); });
+  $("k-citat-bort").addEventListener("click", function () { nyttCitat(null); });
 
   function oppna1(id) {
     return HV.api("releaser", { id: id }).then(visaRelease, function () { location.hash = ""; });
@@ -356,7 +457,9 @@
     var text = $("k-text").value.trim();
     if (!text) { $("k-fel").textContent = "Skriv en kommentar."; return; }
     $("k-skicka").disabled = true;
-    HV.api("releaser", null, { gor: "kommentera", id: oppen.id, text: text }).then(function () { $("k-text").value = ""; return oppna1(oppen.id); },
+    var kropp = { gor: "kommentera", id: oppen.id, text: text };
+    if (markering) { kropp.citat = markering.citat; kropp.forekomst = markering.forekomst; }
+    HV.api("releaser", null, kropp).then(function () { $("k-text").value = ""; nyttCitat(null); return oppna1(oppen.id); },
       function (e) { $("k-fel").textContent = felText(e); }).then(function () { $("k-skicka").disabled = false; });
   });
 
