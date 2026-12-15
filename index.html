@@ -111,8 +111,15 @@
   function nyckeltal(o) {
     var nu = o.nu || {}, fore = o.fore || {}, e = o.enheter || {}, d = o.dagar_fonster || dagar;
     var snitt = Math.round((nu.vaktdagar || 0) / d), snittF = Math.round((fore.vaktdagar || 0) / d);
+    // Snittet per dygn är rätt mått för dagligt aktiva, men det säger inte hur många OLIKA förare perioden hade. Det talet kommer
+    // ur aktiv_period (en gång per telefon och kalendervecka eller -månad, Halkvakt DECISIONS #1138) när apparna skickar det, och
+    // tills dess ur dem som delar kommunen: telefoner vars rad hört av sig i fönstret (enheter.nya), en undre gräns.
+    var u = o.unika || {}, olika = "";
+    if (d === 7 && u.vecka) olika = tal(u.vecka) + " olika telefoner denna vecka";
+    else if (d === 30 && u.manad) olika = tal(u.manad) + " olika telefoner i " + (u.manad_namn || "månaden");
+    else if (d > 1 && e.nya) olika = "minst " + tal(e.nya) + " olika, räknat bland dem som delar kommunen";
     var rader = [
-      ["VAKTEN IGÅNG", tal(snitt), andring(snitt, snittF), "telefoner per dag i snitt"],
+      ["VAKTEN IGÅNG", tal(snitt), andring(snitt, snittF), (d === 1 ? "telefoner i dag" : "telefoner per dygn i snitt") + (olika ? ". " + olika : "")],
       ["RÖSTVARNINGAR", tal(nu.varningar), andring(nu.varningar || 0, fore.varningar || 0), "spelade i bilen"],
       ["NYA FÖRARE", tal(nu.intro), andring(nu.intro || 0, fore.intro || 0), "klara med introduktionen"],
       ["DELAR KOMMUNEN", tal(e.delar), null, "iPhone " + tal(e.ios) + " · Android " + tal(e.android) + (o.fragar != null && o.fragar < 0.5 ? ". Frågan finns bara i 0.4.3, som " + Math.round(100 * o.fragar) + " % av förarna kör än" : "")],
