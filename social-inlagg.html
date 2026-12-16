@@ -22,6 +22,8 @@
   .post:first-child { border-top:0; padding-top:0; }
   .post:hover .rub { color:var(--gul); }
   .post img { width:64px; height:80px; object-fit:cover; border-radius:8px; background:var(--upp); flex:none; }
+  a.post { text-decoration:none; box-sizing:border-box; }
+  .post .film { width:64px; height:80px; border-radius:8px; background:var(--upp); color:var(--text2); flex:none; display:grid; place-items:center; font-size:20px; }
   .post .info { min-width:0; flex:1; }
   .post .rad1 { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .post .rub { font:500 15px var(--sans); display:block; margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -75,7 +77,7 @@
         <h2 style="margin-top:14px">De sex nästa platserna i flödet</h2>
         <ol class="flode" id="flode"><li><span class="meta">Hämtar…</span></li></ol>
         <p class="lapp-notis" id="tipsav" hidden></p>
-        <p>Dagslägets inlägg skapas 30 minuter före passet och kan ändras eller slängas fram till dess. Ett pass postar bara när något har hänt på vägarna. Tipsen följer takten och kön under Tips. Larmen (SMHI-varning och höstens första) går ut direkt när de händer, så de syns inte här i förväg utan under Senaste.</p>
+        <p>Dagslägets inlägg skapas 30 minuter före passet och kan ändras eller slängas fram till dess. Ett pass postar bara när något har hänt på vägarna. Tipsen följer takten och kön under Tips. Reelen görs varje kväll och kan inte ändras här; filmen väljs av kvällens data. Larmen (SMHI-varning och höstens första) går ut direkt när de händer, så de syns inte här i förväg utan under Senaste.</p>
         <div id="utkast"><p class="meta">Hämtar…</p></div>
         <div class="fel" id="utkastfel" role="alert"></div>
       </div>
@@ -160,9 +162,16 @@
   var TYPER = {
     smhi: ["SMHI-varning", true], forsta: ["Höstens första", true], forandring: ["Stor förändring", false],
     kallaste: ["Höstens kallaste", false], vecka: ["Veckan på vägarna", false], svep: ["Svepinlägget", false], lista: ["Morgonlistan", false],
-    tips: ["Tips", false]
+    tips: ["Tips", false], reel: ["Reel", false]
   };
-  var PASS = { morgon: "morgon", lunch: "lunch", kvall: "kväll", live: "larm", tips: "tips" };
+  // The evening reel (Halkvakt reels.yml) has its own receipts, reels-historik.json. Titles as in reels.mjs, by film type.
+  var REELS = {
+    du: "Ska du köra i morgon bitti?", nu: "Ska du köra nu?", plus: "Bilen säger plus. Vägen säger minus.", gissa: "Gissa temperaturen",
+    pendling: "Pendlar du?", stad: "Har frosten nått din stad?", halt: "Var är det halt i kväll?", natt: "Sverige i natt",
+    frost: "Här går nollgradersgränsen", kallast: "Kallast på vägbanan i kväll", e4: "E4 från Helsingborg till Haparanda"
+  };
+  var REELTID = [19, 50];   // UTC, the pulse clock's puls-reels
+  var PASS = { morgon: "morgon", lunch: "lunch", kvall: "kväll", live: "larm", tips: "tips", reel: "reel" };
   // The pulse clock starts the three day passes at these UTC times (halkvakt-live.yml).
   var PASSTIDER = [[4, 50], [10, 50], [15, 50]];
   var SIDA = 20;
@@ -192,6 +201,7 @@
   function kanalRad(p) {
     var d = document.createElement("div"); d.className = "kanaler";
     [["facebook", "FB"], ["instagram", "IG"], ["x", "X"]].forEach(function (k) {
+      if (p.typ === "reel" && k[0] === "x") return;   // reels never go to X
       var s = document.createElement("span");
       s.className = "kanal " + (p[k[0]] ? "ja" : "nej"); s.textContent = k[1] + (p[k[0]] ? " ✓" : " –");
       d.appendChild(s);
@@ -203,16 +213,21 @@
     var l = $("lista");
     if (!visade) l.textContent = "";
     alla.slice(visade, visade + SIDA).forEach(function (p) {
-      var b = document.createElement("button"); b.type = "button"; b.className = "post";
-      var img = document.createElement("img"); img.loading = "lazy"; img.alt = ""; img.src = p.bild;
+      // The reel's film and text are not kept in the repo, so its row opens the film on Facebook instead of a preview.
+      var reel = p.typ === "reel", b = document.createElement(reel && p.facebook ? "a" : reel ? "div" : "button"), img;
+      b.className = "post";
+      if (reel) {
+        img = document.createElement("div"); img.className = "film"; img.textContent = "▶"; img.setAttribute("aria-hidden", "true");
+        if (p.facebook) { b.href = "https://www.facebook.com/reel/" + encodeURIComponent(p.facebook); b.target = "_blank"; b.rel = "noopener"; }
+      } else { b.type = "button"; img = document.createElement("img"); img.loading = "lazy"; img.alt = ""; img.src = p.bild; }
       var info = document.createElement("div"); info.className = "info";
       var r1 = document.createElement("div"); r1.className = "rad1";
-      var m = document.createElement("span"); m.className = "meta"; m.textContent = tid(p.tid, true) + " · " + (PASS[p.pass] || p.pass);
+      var m = document.createElement("span"); m.className = "meta"; m.textContent = tid(p.tid, true) + (reel ? (p.facebook ? " · öppnas på Facebook" : "") : " · " + (PASS[p.pass] || p.pass)) + (p.film ? " · ▶ film" : "");
       r1.appendChild(chip(p.typ)); r1.appendChild(m);
-      var rub = document.createElement("span"); rub.className = "rub"; rub.textContent = p.namn;
+      var rub = document.createElement("span"); rub.className = "rub"; rub.textContent = reel ? p.rubrik : p.namn;
       info.appendChild(r1); info.appendChild(rub); info.appendChild(kanalRad(p));
       b.appendChild(img); b.appendChild(info);
-      b.addEventListener("click", function () { location.hash = p.namn; });
+      if (!reel) b.addEventListener("click", function () { location.hash = p.namn; });
       l.appendChild(b);
     });
     visade = Math.min(alla.length, visade + SIDA);
@@ -387,6 +402,10 @@
       var t = new Date(Date.UTC(nu.getUTCFullYear(), nu.getUTCMonth(), nu.getUTCDate() + d, p[0], p[1]));
       if (t > nu) platser.push({ t: t, slag: "dag", pass: ["morgon", "lunch", "kvall"][i] });
     });
+    for (var r = 0; r < 4; r++) {
+      var rt = new Date(Date.UTC(nu.getUTCFullYear(), nu.getUTCMonth(), nu.getUTCDate() + r, REELTID[0], REELTID[1]));
+      if (rt > nu) platser.push({ t: rt, slag: "reel" });
+    }
     var inst = tipsData && tipsData.installning, kon = tipsData ? tipsData.tips.filter(function (x) { return x.status === "godkand"; })
       .sort(function (a, b) {   // the queue's order (Halkvakt DECISIONS #1128): ordered ones first, then by approval
         var oa = a.ordning != null, ob = b.ordning != null;
@@ -428,6 +447,9 @@
         s.textContent = u2 ? (u2.status === "slangd" ? "Utkastet är slängt, inget postas" : "Utkastet väntar") : PASS[p.pass] + " · postas om något har hänt, typen väljs 30 min före";
         if (u2) { var a = document.createElement("a"); a.href = "#utkast:" + u2.namn; a.textContent = " · öppna"; s.appendChild(a); }
         vad.appendChild(s);
+      } else if (p.slag === "reel") {
+        vad.appendChild(chip("reel"));
+        vad.appendChild(Object.assign(document.createElement("span"), { textContent: "filmen väljs av kvällens data · Instagram och Facebook" }));
       } else {
         var c = document.createElement("span"); c.className = "chip mork"; c.textContent = "Tips"; vad.appendChild(c);
         var s2 = document.createElement("span");
@@ -444,7 +466,13 @@
     $("nasta").textContent = "Nästa pass: " + n.namn.toLowerCase() + " " + tid(n.t.toISOString(), true);
     var utkastKlara = hamtaUtkast();
     Promise.all([utkastKlara, HV.api("tips").catch(function () { return null; })]).then(function (r) { ritaFlode(r[1]); });
-    fetch(RAW + "postat.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (postat) {
+    function las(fil) { return fetch(RAW + fil, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); }); }
+    var reelsen = las("reels-historik.json").catch(function () { $("listfel").textContent = "Kunde inte hämta reelsen från GitHub."; return []; });
+    Promise.all([las("postat.json"), reelsen]).then(function (svar) {
+      var postat = svar[0];
+      svar[1].forEach(function (h) {   // dry runs (torr) were never posted
+        if (!h.torr && h.tid) alla.push({ typ: "reel", pass: "reel", namn: "reel-" + h.dag + "-" + (h.plats || "kvall"), tid: h.tid, rubrik: REELS[h.typ] || h.typ, facebook: h.fb, instagram: h.ig });
+      });
       Object.keys(postat).forEach(function (d) {
         [].concat(postat[d]).forEach(function (p) { if (!p.kopia) alla.push(p.namn ? p : Object.assign({ namn: d + "-" + p.pass }, p)); });
       });
