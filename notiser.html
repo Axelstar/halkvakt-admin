@@ -89,7 +89,10 @@
   $("kv-lage").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b || b.getAttribute("aria-pressed") === "true") return;
     var lage = b.dataset.lage;
-    if (lage === "skarp" && !confirm("Slå på skarpt? Då går kommunvarningarna till förarna.")) return;
+    var fraga = { skarp: "Slå på skarpt? Då går kommunvarningarna till förarna.",
+      skugga: "Byta till skugga? Då slutar kommunvarningarna gå till förarna. De räknas bara, inget skickas.",
+      av: "Stänga av? Då slutar kommunvarningarna helt. Inget skickas och inget räknas." }[lage];
+    if (!confirm("Är du säker på att du vill byta läge?\n\n" + fraga)) return;
     $("kv-status").textContent = "Byter läge …";
     HV.api("kommunvarning", null, { lage: lage }).then(kommunvarning, function (err) { $("kv-status").textContent = err.message || "Det gick inte att byta läge."; });
   });
