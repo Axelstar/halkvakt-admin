@@ -52,6 +52,8 @@
   .prd details.grupp { border:1px solid var(--kant); border-radius:10px; padding:4px 16px; margin:10px 0; background:var(--panel); }
   .prd details.grupp > summary { cursor:pointer; font:600 16px var(--sans); padding:10px 0; min-height:24px; }
   .prd details.grupp[open] > summary { border-bottom:1px dashed var(--skilje); margin-bottom:6px; }
+  .prd a.jmf { display:block; margin:6px 0; } .prd a.jmf img { width:100%; max-width:240px; border-radius:10px; border:1px solid var(--kant); display:block; }
+  .prd td:has(a.jmf) { min-width:180px; }
   .prd mark.granska { background:#7a1d1d; color:#fff; padding:1px 3px; border-radius:3px; box-shadow:inset 3px 0 0 #ff5a5a; }
   .prd blockquote { margin:10px 0; padding:8px 14px; border-left:3px solid var(--gul); color:var(--text2); background:rgba(255,201,74,.05); }
   textarea#prd-text { min-height:520px; font:13px/1.5 var(--mono); }

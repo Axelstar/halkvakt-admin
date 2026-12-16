@@ -4,6 +4,11 @@ var HVmd = (function () {
   function rad(s) {
     var kod = [];
     s = esc(s).replace(/`([^`]+)`/g, function (_, k) { kod.push(k); return "\u0000" + (kod.length - 1) + "\u0000"; });
+    // A picture from the admin site's own folder bilder/, also inside a table cell (Malin 16/12: before and after in the
+    // comparison). Only that folder on the same site, so a document still cannot make the page fetch from anywhere else
+    // (Halkvakt DECISIONS #1029). A click opens it full size.
+    s = s.replace(/!\[([^\]]*)\]\((\/bilder\/[A-Za-z0-9_\-\/]+\.(?:jpg|png|webp))\)/g,
+      '<a class="jmf" href="$2" target="_blank"><img src="$2" alt="$1" loading="lazy"></a>');
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
     s = s.replace(/(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,;:)])/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
     // ==text== marks what must be looked over before a release (Malin 14/12): red on the Releaser page.
