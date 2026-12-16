@@ -20,6 +20,12 @@ var HVmd = (function () {
     while (i < L.length) {
       var l = L[i];
       if (/^```/.test(l)) { var k = []; i++; while (i < L.length && !/^```/.test(L[i])) k.push(L[i++]); i++; ut.push("<pre><code>" + esc(k.join("\n")) + "</code></pre>"); continue; }
+      // A group that opens: "+++ Title" on its own line, the body, and "+++" to close (Malin 16/12: a release's main groups).
+      if ((m = /^\+\+\+\s+(.+)$/.exec(l))) {
+        var g = []; i++;
+        while (i < L.length && !/^\+\+\+\s*$/.test(L[i])) g.push(L[i++]);
+        i++; ut.push('<details class="grupp"><summary>' + rad(m[1]) + "</summary>" + md(g.join("\n")) + "</details>"); continue;
+      }
       if ((m = BILD.exec(l))) { ut.push('<figure><img src="' + m[2] + '" alt="' + esc(m[1]) + '"><figcaption>' + rad(m[1]) + "</figcaption></figure>"); i++; continue; }
       if ((m = /^(#{1,4})\s+(.*)$/.exec(l))) { var n = m[1].length <= 2 ? 2 : 3; ut.push("<h" + n + ">" + rad(m[2]) + "</h" + n + ">"); i++; continue; }
       if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < L.length && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1])) {
@@ -40,7 +46,7 @@ var HVmd = (function () {
       }
       if (!l.trim()) { i++; continue; }
       var st = [];
-      while (i < L.length && L[i].trim() && !/^(#{1,4}\s|```|>\s?|\s*([-*]|\d+\.)\s+)/.test(L[i]) && !BILD.test(L[i]) &&!(/^\s*\|.*\|\s*$/.test(L[i]) && i + 1 < L.length && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1]))) st.push(L[i++]);
+      while (i < L.length && L[i].trim() && !/^(#{1,4}\s|```|>\s?|\+\+\+|\s*([-*]|\d+\.)\s+)/.test(L[i]) && !BILD.test(L[i]) &&!(/^\s*\|.*\|\s*$/.test(L[i]) && i + 1 < L.length && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1]))) st.push(L[i++]);
       ut.push("<p>" + st.map(rad).join("<br>") + "</p>");
     }
     return ut.join("\n");
