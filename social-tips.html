@@ -114,7 +114,7 @@
       </div>
 
       <div class="ruta sektion">
-        <details><summary>Postade</summary><div id="postade"></div></details>
+        <details><summary>Postade</summary><p class="meta" style="margin:8px 0">Öppna ett tips för att publicera det igen.</p><div id="postade"></div></details>
         <details><summary>Slängda</summary><div id="slangda"></div></details>
       </div>
       <div class="fel" id="listfel" role="alert"></div>
@@ -124,6 +124,11 @@
       <div class="verktyg"><button class="liten" type="button" id="tillbaka">Alla tips</button></div>
       <h1 id="t-rubrik" style="margin-top:14px"></h1>
       <p class="meta" id="t-meta"></p>
+      <div class="knappar" style="margin:0 0 14px">
+        <button class="gul" type="button" id="igen" style="margin-top:0" hidden>Publicera igen</button>
+        <button class="liten" type="button" id="igenforslag" hidden>Kopiera till förslag och ändra först</button>
+      </div>
+      <div class="fel" id="igenfel" role="alert"></div><div class="klart" id="igenklart" role="status"></div>
       <p style="margin:-4px 0 0"><a id="t-insp" hidden style="color:var(--gul);font:13px var(--mono)">Inspirerat av ett trendande inlägg · se det under Trendar</a></p>
       <div class="redigera">
         <div>
@@ -441,7 +446,7 @@
       : alla.filter(function (x) { return String(x.id) === id; })[0];
     if (!t) { visaLista(); return; }
     oppen = t;
-    $("vy-lista").hidden = true; $("vy-tips").hidden = false; $("t-fel").textContent = ""; $("t-klart").textContent = "";
+    $("vy-lista").hidden = true; $("vy-tips").hidden = false; ["t-fel", "t-klart", "igenfel", "igenklart"].forEach(function (x) { $(x).textContent = ""; });
     $("t-rubrik").textContent = t.id === "ny" ? "Nytt förslag" : namn(t);
     $("t-meta").textContent = t.id === "ny" ? "Bara ett godkänt tips postas." : [STATUS[t.status],
       "föreslaget av " + (t.foreslagen_av || "okänd") + " " + SOCIAL.tid(t.skapad, true),
@@ -458,6 +463,7 @@
     ["t-kategori", "t-filmval", "t-tema", "t-rub", "t-under", "t-fb", "t-ig", "t-visabild"].concat(Object.keys(FOTOFALT)).forEach(function (x) { $(x).disabled = !andras || !igang; });
     $("godkann").hidden = !andras || !igang; $("spara").hidden = !andras || !igang; $("slang").hidden = !andras || t.id === "ny" || !igang;
     $("aterta").hidden = t.status !== "slangd" || !igang;
+    $("igen").hidden = $("igenforslag").hidden = t.status !== "postad" || !igang;
     $("godkann").textContent = t.status === "godkand" ? "Spara och godkänn igen" : "Godkänn och lägg i kön";
     $("spara").textContent = t.status === "godkand" ? "Spara som förslag (tar bort godkännandet)" : "Spara utan att godkänna";
     $("t-bild").textContent = ""; ram = SOCIAL.ram(); $("t-bild").appendChild(ram.el);
@@ -483,6 +489,31 @@
   $("spara").addEventListener("click", function () { gor("spara", "Sparat som förslag."); });
   $("slang").addEventListener("click", function () { if (confirm("Släng tipset? Det postas inte.")) gor("slang", "Slängt."); });
   $("aterta").addEventListener("click", function () { gor("aterta", "Förslaget är tillbaka."); });
+  // A posted tip again (Malin 16/12): a copy with the same words, film and photo. The posted one keeps its date and its receipt.
+  // The photo the post used is in bakgrund (posta.mjs saves it), so the copy leaves the theme out and gets the same picture.
+  function igen(godkann) {
+    var t = oppen, kopia = { gor: "skapa", tema: "" }, knappar = [$("igen"), $("igenforslag")];
+    ["kategori", "rubrik", "underrad", "text", "text_ig", "film", "visa_bild"].concat(Object.keys(FOTOFALT).map(function (k) { return FOTOFALT[k]; }))
+      .forEach(function (k) { if (t[k] != null) kopia[k] = t[k]; });
+    $("igenfel").textContent = ""; $("igenklart").textContent = "";
+    knappar.forEach(function (b) { b.disabled = true; });
+    HV.api("tips", null, kopia).then(function (n) {
+      return godkann ? HV.api("tips", null, { gor: "godkann", id: n.id }) : n;
+    }).then(function (n) {
+      return hamta().then(function () {
+        history.pushState(null, "", "#tips:" + n.id);   // no hashchange, which would clear the message
+        oppna(String(n.id));
+        $("igenklart").textContent = !godkann ? "En kopia ligger bland förslagen. Ändra den och godkänn."
+          : inst.takt === "av" ? "Godkänt och i kön, men takten är Av: slå på den under Alla tips → Takt, annars postas det inte."
+          : "Tipset ligger i kön igen. " + $("nasta").textContent + ".";
+      });
+    }).catch(function (e) { $("igenfel").textContent = stor(e.message) + "."; })
+      .then(function () { knappar.forEach(function (b) { b.disabled = false; }); });
+  }
+  $("igen").addEventListener("click", function () {
+    if (confirm("Publicera tipset igen? Det läggs sist i kön och postas på Facebook, Instagram och X. Det gamla inlägget tas inte bort.")) igen(true);
+  });
+  $("igenforslag").addEventListener("click", function () { igen(false); });
   $("nytt").addEventListener("click", function () { location.hash = "tips:ny"; });
   $("tillbaka").addEventListener("click", function () { history.pushState(null, "", location.pathname); visaLista(); });
 
