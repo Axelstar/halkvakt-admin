@@ -48,13 +48,13 @@
       <section class="panel diagram"><h2 class="stor">Android</h2><div id="ned-android"></div></section>
     </div>
 
-    <div class="mitt"><h2>Aktiva telefoner per dygn</h2><p class="under">Telefoner som hade vakten igång minst en gång det dygnet. Varje telefon räknas en gång per dygn. Starterna är varje gång vakten gick igång: <b>automatiskt</b> när telefonen märkte att bilen körde, <b>manuellt</b> med knappen, Siri eller Genvägar. En telefon kan starta flera gånger per dygn, så starterna kan vara fler än telefonerna.</p></div>
+    <div class="mitt"><h2>Aktiva telefoner per dygn</h2><p class="under">Telefoner som hade vakten igång minst en gång det dygnet. Samma telefon räknas en gång varje dygn den är igång, så dygnen går inte att lägga ihop. Hur många olika telefoner det var i perioden vet vi inte än: minst så många som det högsta dygnet. Starterna är varje gång vakten gick igång: <b>automatiskt</b> när telefonen märkte att bilen körde, <b>manuellt</b> med knappen, Siri eller Genvägar. En telefon kan starta flera gånger per dygn, så starterna kan vara fler än telefonerna.</p></div>
     <div class="par">
       <section class="panel diagram"><h2 class="stor">iPhone</h2><div id="akt-ios"></div></section>
       <section class="panel diagram"><h2 class="stor">Android</h2><div id="akt-android"></div></section>
     </div>
 
-    <div class="mitt"><h2>Varningar per dygn</h2><p class="under">Varje gång rösten varnade, uppdelat på vad den varnade för. Peka på en stapel för dygnets tal.</p></div>
+    <div class="mitt"><h2>Varningar per dygn</h2><p class="under">Varje gång rösten varnade, uppdelat på vad den varnade för. Peka på en stapel för dygnets tal. <b>Prognos</b> och <b>småvägar</b> är halka som Halkvakt räknat fram ur en vädermodell, utan att någon har rapporterat den: prognos på vägar där Trafikverket mäter väglaget, småvägar där de inte gör det.</p></div>
     <div class="par">
       <section class="panel diagram"><h2 class="stor">iPhone</h2><div id="varn-ios"></div></section>
       <section class="panel diagram"><h2 class="stor">Android</h2><div id="varn-android"></div></section>
@@ -156,9 +156,10 @@
     // Starterna och farorna kom med Halkvakt sql/204. Ett svar utan dem visar sidan som förut.
     ["ios", "android"].forEach(function (a) {
       var start = function (v) { return serie(d.starter, dd, a, function (r) { return r.v === v; }); };
-      HVS.kurva($("akt-" + a), dd, [{ namn: "Aktiva telefoner", varden: akt[a], farg: GRON }].concat(d.starter ? [
+      HVS.kurva($("akt-" + a), dd, [{ namn: "Aktiva telefoner", varden: akt[a], farg: GRON,
+        text: "snitt " + T(summa(akt[a]) / dd.length) + " per dygn, minst " + T(Math.max.apply(null, akt[a])) + " olika i perioden" }].concat(d.starter ? [
         { namn: "Automatiska starter", varden: start("sjalv"), farg: BLA }, { namn: "Manuella starter", varden: start("hand"), farg: GUL }] : [])
-        .map(function (s) { s.summa = summa(s.varden); return s; }), { etikett: "Aktiva telefoner och vaktens starter per dygn" });
+        .map(function (s) { if (!s.text) s.summa = summa(s.varden); return s; }), { etikett: "Aktiva telefoner och vaktens starter per dygn" });
       if ((d.varningar || []).some(function (r) { return r.fara; })) HVS.kurva($("varn-" + a), dd, FAROR.map(function (f) {
         var v = serie(d.varningar, dd, a, function (r) { return r.fara === f[0]; });
         return { namn: f[1], varden: v, farg: f[2], summa: summa(v) };
