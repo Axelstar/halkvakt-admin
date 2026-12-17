@@ -41,6 +41,9 @@ En ändrad fil här är inte en deploy.
   länge den är ett förslag (Malin 14/12). Den första är kommunnotiserna i 0.4.4.
   Markerar man ett ord eller en rad i beskrivningen kommenterar man just den (understruken i texten), och en kommentar kan stängas
   och öppnas igen (Halkvakt DECISIONS #1129, sql/188). Releasen länkar sina skärmar i Claude Design.
+  En release kan ha delar (Malin 17/12): en punkt i beskrivningen som börjar med en länk till en annan release,
+  `- [Rubrik](/releaser#id)`, visar den under releasen i listan i stället för som en egen. Delen länkar tillbaka.
+  `policy/` bär integritetspolicyn vid 0.4.4 och den nya för 0.4.5 med ändringarna i rött. Den som gäller bor i halkvakt-karta.
 - Den nya panelen och Claude-kopplingen (Halkvakt DECISIONS #1060, Axel 5/12): menyn är en sidomeny grupperad efter jobb
   (`assets/meny.css`, laddad av alla sidor, också statistik.html och olyckor.html som har egna stilar). Startsidan är Översikten ur delen
   `oversikt`, Projektkartan är teamets tavla ur delen `kort` (menyvalet `prioriteringar`), och `claude.html` är både sidan Claude och
