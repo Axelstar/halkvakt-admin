@@ -69,9 +69,6 @@
   ];
   var VECKA = ["2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"]
     .map(function (d, i) { return { dag: d, halt: [210, 180, 260, 320, 423, 300, 240][i] }; });
-  var SVEP = { bild: "omslag", nr: 1, av: 5, rubrik: "Halt i morse", under: "Halka på 102 vägavsnitt i 3 län.", tid: "06:50", date: "2026-11-20",
-    lan: [{ nr: 2, kort: "Norrbotten", halt: 57, vagavsnitt: 58, kalla: 52 }, { nr: 3, kort: "Västerbotten", halt: 31, vagavsnitt: 44, kalla: 28 },
-      { nr: 4, kort: "Jämtland", halt: 14, vagavsnitt: 30, kalla: 9 }], fler: 0 };
 
   // ord: which words of bildmall.mjs BILDTEXTER the image carries ("alla" is the app line under the dark and yellow images).
   var MALLAR = [
@@ -84,26 +81,28 @@
       rita: function (T) { return M.html({ typ: "forsta", ikon: "halka", etikett: T["forsta.etikett"], rubrik: "Första halkan i Gotland",
         underrad: "i natt · fredag 6 november", lyft: { stort: "6", liten: "av 10 vägavsnitt med halka", fot: "2 stationer under noll · kallast −0,3 °C vid Alskog" }, lan: [] }, T); } },
     { id: "forandring", typ: "forandring", namn: "Sedan i går", grupp: "Dagsläge", design: "Sedan-i-gar", bild: "2026-11-19-lunch.jpg", ord: ["forandring", "alla"],
-      nar: "Halkan har minst fördubblats sedan samma tid i går, eller minst två län har fått ny halka.",
+      nar: "Vilar sedan 17/12: dagsläget är bara morgonrapporten. Halkan har minst fördubblats sedan samma tid i går, eller minst två län har fått ny halka.",
       rita: function (T) { return M.html({ typ: "forandring", etikett: T["forandring.etikett"], rubrik: T["forandring.rubrik"], underrad: T["forandring.underrad"],
         lyft: { stort: "243 → 369", liten: "ny halka i Uppsala län, Kronoberg och Halland" }, lan: LAN }, T); } },
     { id: "kallaste", typ: "kallaste", namn: "Höstens kallaste", grupp: "Dagsläge", design: "Hostens-kallaste", bild: "2026-11-11-lunch.jpg", ord: ["kallaste", "alla"],
-      nar: "Den kallaste vägbanan i höst, minst en halv grad under förra lägsta och högst −3 °C.",
+      nar: "Vilar sedan 17/12: dagsläget är bara morgonrapporten. Den kallaste vägbanan i höst, minst en halv grad under förra lägsta och högst −3 °C.",
       rita: function (T) { return M.html({ typ: "kallaste", etikett: T["kallaste.etikett"], rubrik: T["kallaste.rubrik"], underrad: "Kätkesuando, Norrbotten · kl. 11:30",
         lyft: { stort: "−12,4°", liten: "på vägbanan", fot: "Förra lägsta: −11,7 °C vid Kätkesuando" }, lan: [LAN[0]] }, T); } },
     { id: "vecka", typ: "vecka", namn: "Veckan på vägarna", grupp: "Dagsläge", design: "Veckan", bild: "2026-11-15-kvall.jpg", ord: ["vecka", "alla"],
-      nar: "Söndag kväll, när veckan har haft halka eller minusgrader.",
+      nar: "Vilar sedan 17/12: dagsläget är bara morgonrapporten. Söndag kväll, när veckan har haft halka eller minusgrader.",
       rita: function (T) { return M.html({ typ: "vecka", etikett: T["vecka.etikett"], rubrik: T["vecka.rubrik"], underrad: "7 av 7 dagar med halka", staplar: VECKA, lan: [] }, T); } },
-    { id: "omslag", typ: "svep", namn: "Svepinlägget: omslaget", grupp: "Svep", design: "Svep-Omslag", bild: "2026-11-20-morgon-01.jpg", ord: ["omslag", "alla"],
-      nar: "Första bilden i svepinlägget, morgon, lunch och kväll när inget annat har hänt. Rubriken följer tiden på dygnet.",
-      rita: function (T) { return SOCIAL.svepHtml(Object.assign({}, SVEP, { texter: T })); } },
-    { id: "lan", typ: "svep", namn: "Svepinlägget: länskortet", grupp: "Svep", gul: true, design: "Svep-Lan", bild: "2026-11-20-morgon-02.jpg", ord: [],
-      nar: "Ett gult kort per län i svepinlägget, högst åtta.",
-      rita: function (T) { return SOCIAL.svepHtml({ bild: "lan", nr: 3, av: 5, date: "2026-11-20", county: "Jämtland", hazard: "Risk för halka", subtitle: "14 vägavsnitt i Jämtland",
-        roads: [{ road: "E14", stretch: "Gevsjön–Järpen" }, { road: "E45", stretch: "Åsarna–Ytterhogdal" }], coldest: { station: "Lossendammen", surfaceTemp: -1.5 }, dataTime: "06:50", texter: T }); } },
-    { id: "appen", typ: "svep", namn: "Svepinlägget: appen", grupp: "Svep", design: "Svep-Appen", bild: "2026-11-20-morgon-10.jpg", ord: ["appen"],
-      nar: "Sista bilden i svepinlägget. Raden Löftet ändras bara tillsammans med appens och integritetspolicyns ord, och finns därför inte här.",
-      rita: function (T) { return SOCIAL.svepHtml({ bild: "appen", nr: 5, av: 5, texter: T }); } },
+    { id: "omslag", typ: "svep", namn: "Morgonrapporten: omslaget", grupp: "Dagsläge", ord: ["omslag"],
+      nar: "Första bilden i morgonrapporten, varje morgon när minst ett län har rapporterad halka. Med fler än 8 län står länen i två spalter. Med bara ett län är omslaget länets egen bild.",
+      rita: function (T) { return SOCIAL.svepExempel("omslag", T); } },
+    { id: "lan", typ: "svep", namn: "Morgonrapporten: ett län", grupp: "Dagsläge", ord: ["lan"],
+      nar: "En bild per län när 2–8 län har rapporterad halka. Kartan, talen och de tre vägarna kommer ur Trafikverkets data.",
+      rita: function (T) { return SOCIAL.svepExempel("lan", T); } },
+    { id: "trelan", typ: "svep", namn: "Morgonrapporten: tre län", grupp: "Dagsläge", ord: ["lan"],
+      nar: "Två eller tre län per bild när fler än 8 län har rapporterad halka.",
+      rita: function (T) { return SOCIAL.svepExempel("trelan", T); } },
+    { id: "appen", typ: "svep", namn: "Morgonrapporten: appen", grupp: "Dagsläge", ord: ["appen"],
+      nar: "Sista bilden i morgonrapporten.",
+      rita: function (T) { return SOCIAL.svepExempel("appen", T); } },
     { id: "tips", typ: "tips", namn: "Tips och nyheter", grupp: "Tips", ord: ["tips"],
       nar: "Halkvakts egna inlägg om appen och säker körning. Rubriken och texten skrivs för varje tips under Tips.",
       rita: function (T) { return M.tipsHtml({ kategori: "sakerhet", rubrik: "Bron fryser först", underrad: "Vägbanan på en bro kan vara hal fast vägen före är torr." }, T); } }

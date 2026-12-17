@@ -53,6 +53,13 @@
     });
   }
 
+  /** One example of each image in the swipe post (Halkvakt DECISIONS #1142): svepExempel("lan", T) is the page to show. */
+  var svepEx = null;
+  function svepExempel(bild, T) {
+    svepEx = svepEx || hamta("marknadsforing/svep-mall/exempel.json").then(function (f) { return JSON.parse(f.text); });
+    return svepEx.then(function (ex) { return svepHtml(Object.assign({}, ex[bild], { texter: T })); });
+  }
+
   /** A frame that shows a 1080×1350 page scaled to its width. Returns {el, visa(html)}. */
   function ram() {
     var el = document.createElement("div"); el.className = "bildram";
@@ -123,5 +130,5 @@
     return new Date(iso).toLocaleString("sv-SE", o);
   }
 
-  window.SOCIAL = { TEMAN: TEMAN, nastaBild: nastaBild, RAW: RAW, bildmall: bildmall, textmallar: textmallar, filmer: filmer, filmHtml: filmHtml, filmRam: filmRam, svepHtml: svepHtml, ram: ram, textXTips: textXTips, tid: tid };
+  window.SOCIAL = { TEMAN: TEMAN, nastaBild: nastaBild, RAW: RAW, bildmall: bildmall, textmallar: textmallar, filmer: filmer, filmHtml: filmHtml, filmRam: filmRam, svepHtml: svepHtml, svepExempel: svepExempel, ram: ram, textXTips: textXTips, tid: tid };
 })();

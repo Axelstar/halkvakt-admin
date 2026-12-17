@@ -77,7 +77,7 @@
         <h2 style="margin-top:14px">De sex nästa platserna i flödet</h2>
         <ol class="flode" id="flode"><li><span class="meta">Hämtar…</span></li></ol>
         <p class="lapp-notis" id="tipsav" hidden></p>
-        <p>Dagslägets inlägg skapas 30 minuter före passet och kan ändras eller slängas fram till dess. Ett pass postar bara när något har hänt på vägarna. Tipsen följer takten och kön under Tips. Reelen görs varje kväll och kan inte ändras här; filmen väljs av kvällens data. Larmen (SMHI-varning och höstens första) går ut direkt när de händer, så de syns inte här i förväg utan under Senaste.</p>
+        <p>Morgonrapporten skapas 30 minuter innan den postas och kan ändras eller slängas fram till dess. Den postas bara när minst ett län har rapporterad halka. Tipsen följer takten och kön under Tips. Reelen görs varje kväll och kan inte ändras här; filmen väljs av kvällens data. Larmen (SMHI-varning och höstens första) går ut direkt när de händer, så de syns inte här i förväg utan under Senaste.</p>
         <div id="utkast"><p class="meta">Hämtar…</p></div>
         <div class="fel" id="utkastfel" role="alert"></div>
       </div>
@@ -161,7 +161,7 @@
   var TZ = "Europe/Stockholm";
   var TYPER = {
     smhi: ["SMHI-varning", true], forsta: ["Höstens första", true], forandring: ["Stor förändring", false],
-    kallaste: ["Höstens kallaste", false], vecka: ["Veckan på vägarna", false], svep: ["Svepinlägget", false], lista: ["Morgonlistan", false],
+    kallaste: ["Höstens kallaste", false], vecka: ["Veckan på vägarna", false], svep: ["Morgonrapporten", false], lista: ["Morgonlistan", false],
     tips: ["Tips", false], reel: ["Reel", false]
   };
   // The evening reel (Halkvakt reels.yml) has its own receipts, reels-historik.json. Titles as in reels.mjs, by film type.
@@ -172,8 +172,8 @@
   };
   var REELTID = [19, 50];   // UTC, the pulse clock's puls-reels
   var PASS = { morgon: "morgon", lunch: "lunch", kvall: "kväll", live: "larm", tips: "tips", reel: "reel" };
-  // The pulse clock starts the three day passes at these UTC times (halkvakt-live.yml).
-  var PASSTIDER = [[4, 50], [10, 50], [15, 50]];
+  // The pulse clock starts the day's one pass, the morning report, at this UTC time (halkvakt-live.yml, Halkvakt DECISIONS #1142).
+  var PASSTIDER = [[4, 50]];
   var SIDA = 20;
   var $ = function (id) { return document.getElementById(id); };
   var alla = [], visade = 0, oppen = null, kanal = "facebook", bildNr = 0, cache = {};
@@ -386,7 +386,7 @@
     else { $("vy-post").hidden = true; $("vy-lista").hidden = false; }
   }
 
-  // The next six places in the feed (Malin 9/12): the three day passes, and the approved tips in the order they were approved,
+  // The next six places in the feed (Malin 9/12): the morning report, and the approved tips in the order they were approved,
   // each at the first alarm run (:07 or :37) after the clock time set under Tips (posta.mjs tipsDags: one a day, none from 22.00).
   function dagS(d) { return d.toLocaleDateString("sv-SE", { timeZone: TZ }); }
   function lokalTid(d) { return d.toLocaleTimeString("sv-SE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }); }
@@ -444,7 +444,7 @@
         var namn = dagS(p.t) + "-" + p.pass, u2 = utkast.filter(function (x) { return x.namn === namn; })[0];
         vad.appendChild(u2 ? chip(u2.typ) : Object.assign(document.createElement("span"), { className: "chip mork", textContent: "Dagsläge" }));
         var s = document.createElement("span");
-        s.textContent = u2 ? (u2.status === "slangd" ? "Utkastet är slängt, inget postas" : "Utkastet väntar") : PASS[p.pass] + " · postas om något har hänt, typen väljs 30 min före";
+        s.textContent = u2 ? (u2.status === "slangd" ? "Utkastet är slängt, inget postas" : "Utkastet väntar") : PASS[p.pass] + " · morgonrapporten, postas om minst ett län har halka";
         if (u2) { var a = document.createElement("a"); a.href = "#utkast:" + u2.namn; a.textContent = " · öppna"; s.appendChild(a); }
         vad.appendChild(s);
       } else if (p.slag === "reel") {
