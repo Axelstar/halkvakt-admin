@@ -54,21 +54,32 @@ var HVS = (function () {
   }
 
   // Line chart with numbers. dagar: ["2026-11-06", …]; serier: [{namn, varden:[…], farg, streckad?}].
+  // opt.staplad: one column per day with the series stacked (first at the bottom), labels on the total. opt.decimaler: for small averages.
   function kurva(n, dagar, serier, opt) {
     opt = opt || {}; n.textContent = "";
     var H = opt.hojd || 220, W = 870, L = dagar.length;
-    var alla = []; serier.forEach(function (s) { alla = alla.concat(s.varden); });
+    var skriv = function (v) { return opt.decimaler ? v.toLocaleString("sv-SE", { minimumFractionDigits: opt.decimaler, maximumFractionDigits: opt.decimaler }) : tal(v); };
+    var totalt = dagar.map(function (_, i) { return serier.reduce(function (a, se) { return a + se.varden[i]; }, 0); });
+    var alla = opt.staplad ? totalt : []; if (!opt.staplad) serier.forEach(function (s) { alla = alla.concat(s.varden); });
     var topp = avrunda(Math.max.apply(null, alla.concat([0])) * 1.05);
-    var x = function (i) { return L < 2 ? W / 2 : i * W / (L - 1); }, y = function (v) { return H - (v / topp) * H; };
+    var x = function (i) { return opt.staplad ? (i + 0.5) * W / L : L < 2 ? W / 2 : i * W / (L - 1); }, y = function (v) { return H - (v / topp) * H; };
     var ram = el("div", "kurvram");
     var axel = el("div", "kurvaxel");
-    [1, 0.5, 0].forEach(function (f) { var s = el("span", "", tal(topp * f)); s.style.top = (100 * (1 - f)) + "%"; axel.appendChild(s); });
+    [1, 0.5, 0].forEach(function (f) { var s = el("span", "", opt.decimaler && topp * f % 1 ? skriv(topp * f) : tal(topp * f)); s.style.top = (100 * (1 - f)) + "%"; axel.appendChild(s); });
     ram.appendChild(axel);
     var yta = el("div", "kurvyta");
     var s = svg("svg", { viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "none", role: "img", "aria-label": opt.etikett || "Diagram" });
     [0.25, 0.5, 0.75].forEach(function (f) { s.appendChild(svg("line", { x1: 0, x2: W, y1: H * f, y2: H * f, stroke: "#1E282D" })); });
     s.appendChild(svg("line", { x1: 0, x2: W, y1: H - 0.5, y2: H - 0.5, stroke: "#253036" }));
-    serier.forEach(function (se) {
+    if (opt.staplad) dagar.forEach(function (_, i) {
+      var bas = 0, bredd = W / L * 0.8;
+      serier.forEach(function (se) {
+        if (!se.varden[i]) return;
+        s.appendChild(svg("rect", { x: x(i) - bredd / 2, y: y(bas + se.varden[i]), width: bredd, height: y(bas) - y(bas + se.varden[i]), fill: se.farg }));
+        bas += se.varden[i];
+      });
+    });
+    else serier.forEach(function (se) {
       var p = svg("polyline", { points: se.varden.map(function (v, i) { return x(i) + "," + y(v); }).join(" "), fill: "none", stroke: se.farg,
         "stroke-width": se.streckad ? 2 : 3, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" });
       if (se.streckad) p.setAttribute("stroke-dasharray", "5 5");
@@ -78,10 +89,10 @@ var HVS = (function () {
     s.appendChild(linje);
     yta.appendChild(s);
     // The latest and the highest value of the first series, written on the chart.
-    var forsta = serier[0], sista = L - 1, hogst = forsta.varden.indexOf(Math.max.apply(null, forsta.varden));
+    var forsta = opt.staplad ? { varden: totalt } : serier[0], sista = L - 1, hogst = forsta.varden.indexOf(Math.max.apply(null, forsta.varden));
     [[sista, "Senast"], [hogst, "Högst"]].forEach(function (m, j) {
       if (m[0] < 0 || (j === 1 && m[0] === sista)) return;
-      var e = el("span", "kurvetikett", tal(forsta.varden[m[0]]));
+      var e = el("span", "kurvetikett", skriv(forsta.varden[m[0]]));
       e.style.left = (100 * x(m[0]) / W) + "%"; e.style.top = (100 * y(forsta.varden[m[0]]) / H) + "%";
       e.title = m[1] + ", " + dag(dagar[m[0]]);
       yta.appendChild(e);
@@ -89,13 +100,14 @@ var HVS = (function () {
     var tips = el("div", "kurvtips"); tips.hidden = true; yta.appendChild(tips);
     function visa(ev) {
       var r = yta.getBoundingClientRect(), cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
-      var i = Math.max(0, Math.min(L - 1, Math.round((cx / r.width) * (L - 1))));
+      var i = Math.max(0, Math.min(L - 1, opt.staplad ? Math.floor((cx / r.width) * L) : Math.round((cx / r.width) * (L - 1))));
       linje.setAttribute("x1", x(i)); linje.setAttribute("x2", x(i)); linje.setAttribute("visibility", "visible");
       tips.textContent = "";
       tips.appendChild(el("b", "", dag(dagar[i])));
+      if (opt.staplad) tips.appendChild(el("span", "", "Alla: " + tal(totalt[i])));
       serier.forEach(function (se) {
         var rad = el("span"); var p = el("i", "prick"); p.style.background = se.farg; rad.appendChild(p);
-        rad.appendChild(document.createTextNode(" " + se.namn + ": " + tal(se.varden[i]))); tips.appendChild(rad);
+        rad.appendChild(document.createTextNode(" " + se.namn + ": " + skriv(se.varden[i]))); tips.appendChild(rad);
       });
       tips.hidden = false;
       tips.style.left = Math.min(Math.max(cx, 70), r.width - 70) + "px";
@@ -112,7 +124,7 @@ var HVS = (function () {
     var fk = el("div", "forklaring-rad");
     serier.forEach(function (se) {
       var r = el("span"); var p = el("i", "prick"); p.style.cssText = "width:16px;height:" + (se.streckad ? "0;border-top:2px dashed " + se.farg + ";border-radius:0" : "3px;background:" + se.farg);
-      r.appendChild(p); r.appendChild(document.createTextNode(se.namn + (se.summa != null ? " · " + tal(se.summa) : ""))); fk.appendChild(r);
+      r.appendChild(p); r.appendChild(document.createTextNode(se.namn + (se.summa != null ? " · " + tal(se.summa) : se.text ? " · " + se.text : ""))); fk.appendChild(r);
     });
     n.appendChild(fk);
   }
