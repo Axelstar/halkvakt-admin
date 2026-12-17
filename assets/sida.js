@@ -54,12 +54,14 @@ var HVS = (function () {
   }
 
   // Line chart with numbers. dagar: ["2026-11-06", …]; serier: [{namn, varden:[…], farg, streckad?}].
-  // opt.staplad: one column per day with the series stacked (first at the bottom), labels on the total. opt.decimaler: for small averages.
+  // opt.staplad: one column per day with the series stacked (first at the bottom), labels on the total.
+  // opt.grupp {namn, antal}: the sum of the first antal series, in the tooltip and the legend. opt.decimaler: for small averages.
   function kurva(n, dagar, serier, opt) {
     opt = opt || {}; n.textContent = "";
     var H = opt.hojd || 220, W = 870, L = dagar.length;
     var skriv = function (v) { return opt.decimaler ? v.toLocaleString("sv-SE", { minimumFractionDigits: opt.decimaler, maximumFractionDigits: opt.decimaler }) : tal(v); };
     var totalt = dagar.map(function (_, i) { return serier.reduce(function (a, se) { return a + se.varden[i]; }, 0); });
+    var gruppen = function (f) { return serier.slice(0, opt.grupp.antal).reduce(function (a, se) { return a + f(se); }, 0); };
     var alla = opt.staplad ? totalt : []; if (!opt.staplad) serier.forEach(function (s) { alla = alla.concat(s.varden); });
     var topp = avrunda(Math.max.apply(null, alla.concat([0])) * 1.05);
     var x = function (i) { return opt.staplad ? (i + 0.5) * W / L : L < 2 ? W / 2 : i * W / (L - 1); }, y = function (v) { return H - (v / topp) * H; };
@@ -105,6 +107,7 @@ var HVS = (function () {
       tips.textContent = "";
       tips.appendChild(el("b", "", dag(dagar[i])));
       if (opt.staplad) tips.appendChild(el("span", "", "Alla: " + tal(totalt[i])));
+      if (opt.grupp) tips.appendChild(el("span", "", opt.grupp.namn + ": " + tal(gruppen(function (se) { return se.varden[i]; }))));
       serier.forEach(function (se) {
         var rad = el("span"); var p = el("i", "prick"); p.style.background = se.farg; rad.appendChild(p);
         rad.appendChild(document.createTextNode(" " + se.namn + ": " + skriv(se.varden[i]))); tips.appendChild(rad);
@@ -122,6 +125,7 @@ var HVS = (function () {
     if ((L - 1) % steg >= steg / 2) ax.appendChild(el("span", "", dag(dagar[L - 1])));
     n.appendChild(ax);
     var fk = el("div", "forklaring-rad");
+    if (opt.grupp) fk.appendChild(el("b", "", opt.grupp.namn + " · " + tal(gruppen(function (se) { return se.summa; }))));
     serier.forEach(function (se) {
       var r = el("span"); var p = el("i", "prick"); p.style.cssText = "width:16px;height:" + (se.streckad ? "0;border-top:2px dashed " + se.farg + ";border-radius:0" : "3px;background:" + se.farg);
       r.appendChild(p); r.appendChild(document.createTextNode(se.namn + (se.summa != null ? " · " + tal(se.summa) : se.text ? " · " + se.text : ""))); fk.appendChild(r);
