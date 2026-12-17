@@ -51,8 +51,8 @@
     <div class="sektion lagen">
       <div class="ruta">
         <h2>Dagsläget</h2>
-        <div class="stor">05.50</div>
-        <p>Ett inlägg om dygnet, Halkvakts morgonrapport: 05.50 vintertid (06.50 sommartid). Den postas bara om minst ett län har rapporterad halka.</p>
+        <div class="stor">05.50 · 11.30</div>
+        <p>05.50: Halkvakts morgonrapport, om minst ett län har rapporterad halka. 11.30: en händelse, bara om det finns en. Tiderna är vintertid; på sommartid går de en timme senare.</p>
       </div>
       <div class="ruta">
         <h2>Larmen</h2>
@@ -71,7 +71,7 @@
       <div class="tabell"><table>
         <thead><tr><th>Regel</th><th>Värde</th><th>Vad den gör</th></tr></thead>
         <tbody>
-          <tr><td>Inlägg per dygn, dagsläget</td><td class="v">1</td><td>Morgonrapporten. Larmen räknas inte hit.</td></tr>
+          <tr><td>Inlägg per dygn, dagsläget</td><td class="v">2</td><td>Högst ett per pass: morgonrapporten 05.50 och en händelse 11.30. Larmen räknas inte hit.</td></tr>
           <tr><td>Larm per dygn</td><td class="v">4</td><td>Högst fyra larm per dygn, så att en stormdag med tio SMHI-varningar inte blir tio inlägg i rad.</td></tr>
           <tr><td>Samma sak igen</td><td class="v">20 h</td><td>Samma sorts inlägg för samma län, eller samma SMHI-varning, postas högst en gång per 20 timmar. 20 och inte 24 så att morgonpasset inte fastnar på att det var en minut för tidigt.</td></tr>
           <tr><td>Gammal data</td><td class="v">2 h</td><td>Är halkläget äldre än två timmar postas ingenting.</td></tr>
@@ -81,12 +81,13 @@
 
     <div class="sektion ruta">
       <h2>Vad som vinner</h2>
-      <p>Larmen väljer en enda vinnare per körning, i ordningen nedan. Det som förlorar köas inte utan släpps. Är spärren nådd postas ingenting alls. Dagsläget är alltid morgonrapporten.</p>
+      <p>Larmen och händelserna väljer en enda vinnare per körning, i ordningen nedan. Det som förlorar köas inte utan släpps. Är spärren nådd postas ingenting alls. Kl. 05.50 går alltid morgonrapporten.</p>
       <div class="tabell"><table>
-        <thead><tr><th></th><th>Larmen (var 30:e min)</th><th></th><th>Dagsläget (05.50)</th></tr></thead>
+        <thead><tr><th></th><th>Larmen (var 30:e min)</th><th></th><th>Händelserna (11.30)</th></tr></thead>
         <tbody>
-          <tr><td class="nr">1</td><td>SMHI-varning</td><td class="nr">1</td><td>Morgonrapporten</td></tr>
-          <tr><td class="nr">2</td><td>Höstens första</td><td class="nr"></td><td></td></tr>
+          <tr><td class="nr">1</td><td>SMHI-varning</td><td class="nr">1</td><td>Stor förändring sedan i går</td></tr>
+          <tr><td class="nr">2</td><td>Höstens första</td><td class="nr">2</td><td>Höstens kallaste</td></tr>
+          <tr><td class="nr"></td><td></td><td class="nr">3</td><td>Veckan på vägarna (söndagar)</td></tr>
         </tbody>
       </table></div>
     </div>
@@ -129,7 +130,7 @@ Kör efter väglaget, inte efter vanan.</div>
       </div>
 
       <div class="typ">
-        <div class="rad"><span class="chip mork">Vilar</span><b>Stor förändring sedan i går</b></div>
+        <div class="rad"><span class="chip mork">Händelse 11.30</span><b>Stor förändring sedan i går</b></div>
         <p>Jämfört med samma tid i går (en mätning 20–28 timmar bakåt): halkan har minst fördubblats <b>och</b> ökat med minst 10 vägavsnitt, <b>eller</b> minst 2 län har fått ny halka.</p>
         <div class="exempel">19/11, lunch:
 Trafikverket rapporterar halka på 369 vägavsnitt, mot 243 vid samma tid i går.
@@ -137,16 +138,16 @@ Ny halka sedan i går: Uppsala län, Kronoberg och Halland.</div>
       </div>
 
       <div class="typ">
-        <div class="rad"><span class="chip mork">Vilar</span><b>Höstens kallaste</b></div>
-        <p>Den kallaste vägbanan just nu är minst 0,5 °C kallare än säsongens hittills lägsta, och högst −3 °C.</p>
+        <div class="rad"><span class="chip mork">Händelse 11.30</span><b>Höstens kallaste</b></div>
+        <p>Den kallaste vägbanan just nu är minst 0,5 °C kallare än säsongens hittills lägsta, och högst −3 °C. Nattens mätning från morgonpasset räknas med.</p>
         <div class="exempel">11/11, lunch:
 −12,4 °C på vägbanan vid Kätkesuando i Norrbotten kl. 11:30.
 Det är höstens kallaste vägbana hittills i Halkvakts mätningar. Förra lägsta var −11,7 °C vid Kätkesuando.</div>
       </div>
 
       <div class="typ">
-        <div class="rad"><span class="chip mork">Vilar</span><b>Veckan på vägarna</b></div>
-        <p>Bara söndagens kvällspass. Kräver minst 5 dagar med mätningar under veckan, och minst en dag med halka eller minusgrader. Bilden är ett stapeldiagram med halkan per dag.</p>
+        <div class="rad"><span class="chip mork">Händelse 11.30</span><b>Veckan på vägarna</b></div>
+        <p>Bara söndagar. Kräver minst 5 dagar med mätningar under veckan, och minst en dag med halka eller minusgrader. Bilden är ett stapeldiagram med halkan per dag.</p>
         <div class="exempel">15/11, kväll:
 Veckan på vägarna: halka rapporterades 7 av 7 dagar.
 Mest halka i fredags: 423 vägavsnitt.
