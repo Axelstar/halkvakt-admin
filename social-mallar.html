@@ -72,10 +72,9 @@
 
   // ord: which words of bildmall.mjs BILDTEXTER the image carries ("alla" is the app line under the dark and yellow images).
   var MALLAR = [
-    { id: "smhi", typ: "smhi", namn: "SMHI-varning", grupp: "Larm", gul: true, design: "Main", bild: "2026-11-20-live-1307.jpg", ord: ["smhi", "alla"],
-      nar: "När SMHI varnar för snö, underkylt regn, isbeläggning eller halka. Postas direkt, utan utkast.",
-      rita: function (T) { return M.html({ typ: "smhi", etikett: T["smhi.etikett"], rubrik: T["smhi.rubrik"], underrad: "Halkläget kl. 16:30",
-        varning: { niva: "Gul varning", event: "Snöfall", omrade: "Delar av Östra Svealand", fler: 0 }, lan: LAN }, T); } },
+    { id: "smhi", typ: "smhi", namn: "SMHI-varning", grupp: "Larm", gul: true, film: 2, bild: "2026-11-20-live-1307.jpg", ord: ["smhi"],
+      nar: "När SMHI varnar för snö, underkylt regn, isbeläggning eller halka. Postas direkt, utan utkast, som reel på Facebook och Instagram. X får en bild per varning, högst fyra. Är det flera varningar samtidigt visar filmen en i taget, och rådet är inte med.",
+      rita: function (T) { return SOCIAL.smhiExempel(T); } },
     { id: "forsta", typ: "forsta", namn: "Höstens första", grupp: "Larm", gul: true, design: "Larm-Forsta", bild: "2026-11-06-live-0607.jpg", ord: ["forsta", "alla"],
       nar: "Första gången i säsongen som ett län får halka eller minusgrader på vägbanan. Postas direkt. Rubriken skrivs med länets namn.",
       rita: function (T) { return M.html({ typ: "forsta", ikon: "halka", etikett: T["forsta.etikett"], rubrik: "Första halkan i Gotland",
@@ -230,7 +229,7 @@
     MALLAR.forEach(function (m) {
       var s = el("section", "mall ruta"); s.id = "mall-" + m.id;
       var vanster = el("div", "bild");
-      var r = ritare[m.id] = SOCIAL.ram();
+      var r = ritare[m.id] = m.film != null ? SOCIAL.filmRam(m.film) : SOCIAL.ram();
       if (!M && m.bild) { var img = document.createElement("img"); img.alt = ""; img.src = RAW + "inlagg/" + m.bild; r.el.appendChild(img); }
       vanster.appendChild(r.el);
       if (m.design) { var a = el("a", null, "Layouten i Claude Design"); a.href = DESIGN + m.design; a.target = "_blank"; a.rel = "noopener"; vanster.appendChild(a); }

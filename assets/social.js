@@ -32,8 +32,49 @@
   /** filmer.mjs: FILMER, langd(), SLUT — the tips' films of the app's screens (DECISIONS #1087). */
   function filmer() { return modul("filmer.mjs"); }
 
+  /** A film or a swipe post finished on the canvas (Halkvakt DECISIONS #1148): the recorded file, or its pictures two seconds each. It
+   *  answers the same messages as film.html's spela(). The file comes from raw.githubusercontent.com without its type, hence the blob. */
+  function fardigHtml(film) {
+    var bas = RAW + "main/marknadsforing/", data = JSON.stringify({ fil: film.fil ? bas + "tipsfilm/" + film.fil : null,
+      bilder: (film.bilder || []).map(function (b) { return bas + "foton/" + b; }) }).replace(/</g, "\\u003c");
+    return '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#080B0D;width:1080px;height:1920px;display:grid;place-items:center;overflow:hidden}' +
+      "video,img{display:block;width:1080px}img{display:none}</style></head><body><script>(" + function (d) {
+        var v = null, bild = [], t = 0, paus = false, forra = 0, sagt = 0;
+        if (d.fil) {
+          v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; document.body.appendChild(v);
+          fetch(d.fil).then(function (r) { return r.blob(); }).then(function (b) {
+            v.src = URL.createObjectURL(new Blob([b], { type: "video/mp4" })); if (!paus) v.play();
+          });
+        } else bild = d.bilder.map(function (u) { var i = document.createElement("img"); i.src = u; document.body.appendChild(i); return i; });
+        function langd() { return v ? v.duration || 0 : bild.length * 2; }
+        window.addEventListener("message", function (e) {
+          var m = e.data || {};
+          if (m.typ === "paus") { paus = true; if (v) v.pause(); }
+          if (m.typ === "spela") { paus = false; if (v) v.play(); }
+          if (m.typ === "till") { t = Math.min(Math.max(+m.t || 0, 0), Math.max(0, langd() - 0.05)); if (v) v.currentTime = t; }
+        });
+        requestAnimationFrame(function steg(nu) {
+          if (v) t = v.currentTime; else { if (forra && !paus) t = (t + (nu - forra) / 1000) % langd(); bild.forEach(function (i, n) { i.style.display = n === Math.floor(t / 2) ? "block" : "none"; }); }
+          forra = nu;
+          if (nu - sagt > 80) { sagt = nu; parent.postMessage({ typ: "tid", t: t, langd: langd(), paus: paus }, "*"); }
+          requestAnimationFrame(steg);
+        });
+      } + ")(" + data + ");<\/script></body></html>";
+  }
+
+  /** The SMHI warning's reel (Halkvakt DECISIONS #1147) with example warnings: the area is the counties' outlines, the times invented. */
+  var smhiData = null;
+  function smhiExempel(T) {
+    smhiData = smhiData || Promise.all([modul("smhifilm.mjs"), hamta("marknadsforing/svep-mall/lanskonturer.json").then(function (f) { return JSON.parse(f.text); })]);
+    return smhiData.then(function (d) {
+      var geo = { type: "MultiPolygon", coordinates: ["13", "14"].reduce(function (a, k) { return a.concat(d[1][k].map(function (r) { return [r]; })); }, []) };
+      return d[0].smhiHtml([{ event: "Ishalka", niva: "Gul", omrade: "Halland och Västra Götaland", start: "2026-12-14T23:00:00Z", slut: "2026-12-15T09:00:00Z", geo: geo }], d[1], T, true);
+    });
+  }
+
   /** A tip's film playing on a loop, as tipsfilm.mjs records it: film.html with the film and the product book's screenshots. */
   function filmHtml(film) {
+    if (film.fil || film.bilder) return Promise.resolve(fardigHtml(film));
     filmMall = filmMall || hamta("marknadsforing/tipsfilm/film.html");
     return filmMall.then(function (f) {
       var bas = '<base href="' + RAW + f.gren + '/marknadsforing/tipsfilm/">';
@@ -130,5 +171,5 @@
     return new Date(iso).toLocaleString("sv-SE", o);
   }
 
-  window.SOCIAL = { TEMAN: TEMAN, nastaBild: nastaBild, RAW: RAW, bildmall: bildmall, textmallar: textmallar, filmer: filmer, filmHtml: filmHtml, filmRam: filmRam, svepHtml: svepHtml, svepExempel: svepExempel, ram: ram, textXTips: textXTips, tid: tid };
+  window.SOCIAL = { TEMAN: TEMAN, nastaBild: nastaBild, RAW: RAW, bildmall: bildmall, textmallar: textmallar, filmer: filmer, filmHtml: filmHtml, filmRam: filmRam, svepHtml: svepHtml, svepExempel: svepExempel, smhiExempel: smhiExempel, ram: ram, textXTips: textXTips, tid: tid };
 })();
