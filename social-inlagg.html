@@ -74,12 +74,12 @@
       <div class="ruta">
         <h2>Kommande</h2>
         <div class="stor" id="nasta">…</div>
-        <h2 style="margin-top:14px">De sex nästa platserna i flödet</h2>
-        <ol class="flode" id="flode"><li><span class="meta">Hämtar…</span></li></ol>
         <p class="lapp-notis" id="tipsav" hidden></p>
         <p>Morgonrapporten skapas 30 minuter innan den postas och kan ändras eller slängas fram till dess. Den postas bara när minst ett län har rapporterad halka. Kl. 11.30 går en händelse ut (halkan sprider sig, höstens kallaste eller veckan), bara när det finns en. Den ritas 11.03. Tipsen följer takten och kön under Tips. Reelen görs varje kväll och kan inte ändras här; filmen väljs av kvällens data. Larmen (SMHI-varning och höstens första) går ut direkt när de händer, så de syns inte här i förväg utan under Senaste.</p>
         <div id="utkast"><p class="meta">Hämtar…</p></div>
         <div class="fel" id="utkastfel" role="alert"></div>
+        <h2 style="margin-top:14px">De sex nästa platserna i flödet, närmast längst ned</h2>
+        <ol class="flode" id="flode"><li><span class="meta">Hämtar…</span></li></ol>
       </div>
 
       <div class="sektion ruta">
@@ -437,7 +437,8 @@
     }
     platser.sort(function (a, b) { return a.t - b.t; });
     var l = $("flode"); l.textContent = "";
-    platser.slice(0, 6).forEach(function (p) {
+    // The latest first, as in Senaste below: the next post stands at the bottom, right above what is already posted (Malin 17/12).
+    platser.slice(0, 6).reverse().forEach(function (p) {
       var li = document.createElement("li"), nar = document.createElement("span"), vad = document.createElement("span");
       nar.className = "nar"; nar.textContent = tid(p.t.toISOString(), true); vad.className = "vad";
       if (p.slag === "dag") {
