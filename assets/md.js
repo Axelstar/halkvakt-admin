@@ -10,6 +10,8 @@ var HVmd = (function () {
     s = s.replace(/!\[([^\]]*)\]\((\/bilder\/[A-Za-z0-9_\-\/]+\.(?:jpg|png|webp))\)/g,
       '<a class="jmf" href="$2" target="_blank"><img src="$2" alt="$1" loading="lazy"></a>');
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    // A link to another release or a saved privacy policy on this site opens in the same tab (Malin 17/12).
+    s = s.replace(/\[([^\]]+)\]\(((?:https:\/\/admin\.halkvakt\.se)?\/(?:releaser#[0-9a-f-]{36}|policy\/[a-z0-9-]+\.html))\)/g, '<a href="$2">$1</a>');
     s = s.replace(/(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,;:)])/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
     // ==text== marks what must be looked over before a release (Malin 14/12): red on the Releaser page.
     s = s.replace(/==([^=\n]+?)==/g, '<mark class="granska">$1</mark>');
