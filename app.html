@@ -54,7 +54,7 @@
       <section class="panel diagram"><h2 class="stor">Android</h2><div id="akt-android"></div></section>
     </div>
 
-    <div class="mitt"><h2>Varningar per dygn</h2><p class="under">Varje gång rösten varnade, uppdelat på vad den varnade för. Peka på en stapel för dygnets tal. <b>Prognos</b> och <b>småvägar</b> är halka som Halkvakt räknat fram ur en vädermodell, utan att någon har rapporterat den: prognos främst på vägar där Trafikverket mäter väglaget, småvägar där de inte gör det.</p></div>
+    <div class="mitt"><h2>Varningar per dygn</h2><p class="under">Varje gång rösten varnade, uppdelat på vad den varnade för. Peka på en stapel för dygnets tal. De tre blå är halka. <b>Rapporterad</b> kommer från Trafikverket. <b>Prognos</b> och <b>småvägar</b> har Halkvakt räknat fram ur en vädermodell: prognos främst på vägar där Trafikverket mäter väglaget, småvägar där de inte gör det.</p></div>
     <div class="par">
       <section class="panel diagram"><h2 class="stor">iPhone</h2><div id="varn-ios"></div></section>
       <section class="panel diagram"><h2 class="stor">Android</h2><div id="varn-android"></div></section>
@@ -110,9 +110,9 @@
   var exempel = new URLSearchParams(location.search).get("exempel") === "1";
 
   var STEG = [["valkommen", "Välkomsten"], ["platsen", "Platsen"], ["fragan", "Frågan om kommundata"], ["notiser", "Notiserna"], ["klar", "Slutskärmen"]];
-  // Farorna i fast ordning med fast färg, nerifrån och upp i stapeln. Namnen som på sidan Varningar.
-  var FAROR = [["slippery_segment", "Halka", "#3987e5"], ["accident", "Olycka", "#d95926"], ["icing_point", "Frysrisk", "#199e70"], ["wildlife", "Vilt", "#c98500"],
-    ["smavag", "Småvägar", "#d55181"], ["kandidat", "Prognos", "#008300"], ["camera", "Fartkamera", "#9085e9"]];
+  // Farorna i fast ordning med fast färg, nerifrån och upp i stapeln. De tre halkvarningarna ligger underst, i tre blå (Malin 17/12).
+  var FAROR = [["slippery_segment", "Halka, rapporterad", "#2f6fc0"], ["kandidat", "Halka, prognos", "#62a5ee"], ["smavag", "Halka, småvägar", "#b3d3f8"],
+    ["icing_point", "Frysrisk", "#199e70"], ["accident", "Olycka", "#d95926"], ["camera", "Fartkamera", "#9085e9"], ["wildlife", "Vilt", "#c98500"]];
   var APPNAMN = { ios: "iPhone", android: "Android" };
 
   var iso = function (t) { return t.toLocaleDateString("sv-SE"); };
@@ -163,7 +163,7 @@
       if ((d.varningar || []).some(function (r) { return r.fara; })) HVS.kurva($("varn-" + a), dd, FAROR.map(function (f) {
         var v = serie(d.varningar, dd, a, function (r) { return r.fara === f[0]; });
         return { namn: f[1], varden: v, farg: f[2], summa: summa(v) };
-      }), { etikett: "Varningar per dygn och fara", staplad: true });
+      }), { etikett: "Varningar per dygn och fara", staplad: true, grupp: { namn: "Halka totalt", antal: 3 } });
       else kurva("varn-" + a, varn[a], "Varningar", BLA);
       var per = varn[a].map(function (n, i) { return akt[a][i] ? n / akt[a][i] : 0; }), tot = summa(akt[a]);
       HVS.kurva($("per-" + a), dd, [{ namn: "Snitt per telefon", varden: per, farg: BLA,
