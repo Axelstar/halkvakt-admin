@@ -277,7 +277,7 @@
     visadFilm = k; $("t-film").textContent = ""; filmRam = SOCIAL.filmRam(FI.FILMER[k].omslagTid || 0); $("t-film").appendChild(filmRam.el);
     SOCIAL.filmHtml(FI.FILMER[k]).then(function (h) { filmRam.visa(h); });
   }
-  $("t-filmval").addEventListener("change", function () { visadFilm = null; visaFilm(); });
+  $("t-filmval").addEventListener("change", function () { visadFilm = null; visaFilm(); uppdatera(); });
 
   function rad(t, nr) {
     var b = el("button", "tips"); b.type = "button";
@@ -436,7 +436,7 @@
     $("t-inlagg").innerHTML = markera(text.trim());
     document.querySelectorAll("[data-kanal]").forEach(function (f) { f.setAttribute("aria-selected", f.dataset.kanal === kanal ? "true" : "false"); });
     clearTimeout(ritaTimer);
-    ritaTimer = setTimeout(function () { if (M && ram) ram.visa(M.tipsHtml(Object.assign({ kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim() }, iBilden()))); }, 150);
+    ritaTimer = setTimeout(function () { if (M && ram) ram.visa(M.tipsHtml(Object.assign({ kategori: $("t-kategori").value, rubrik: $("t-rub").value.trim(), underrad: $("t-under").value.trim(), film: $("t-filmval").value }, iBilden()))); }, 150);
   }
   ["t-kategori", "t-rub", "t-under", "t-fb", "t-ig", "t-visabild", "t-tema"].concat(Object.keys(FOTOFALT)).forEach(function (id) { $(id).addEventListener("input", uppdatera); });
   document.querySelectorAll("[data-kanal]").forEach(function (f) { f.addEventListener("click", function () { kanal = f.dataset.kanal; uppdatera(); }); });
