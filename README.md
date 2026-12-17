@@ -31,6 +31,7 @@ En ändrad fil här är inte en deploy.
 - App (Halkvakt DECISIONS #1081, 9/12): `app.html` under FÖRARE samlar iPhone och Android — nedladdningar (Apples försäljningsrapport
   och Google Plays installationsrapport), aktiva telefoner och varningar per dygn, och introduktionen steg för steg och valen per
   introversion. Läser `?del=app&fran=&till=` (admin_app() i Halkvakt sql/167, PR #2166). `?exempel=1` visar påhittade tal.
+  Från 17/12 (Halkvakt DECISIONS #1153, sql/204): automatiska och manuella starter, varningarna per fara och snittet per telefon.
 - Förslag utbyggnad (Halkvakt DECISIONS #1029, Bengt 3/12): utredningar och förslag om hur Halkvakt kan byggas ut, som eget menyval. `utbyggnad.html` lägger in ett dokument från en Markdown-fil (rubriken är filens första rad med `# `) och visar det. Bilderna följer med i texten som `data:`-adresser; `assets/md.js` visar bara inbakade jpeg, png och webp, aldrig en adress. Delen `utbyggnad` i admin-funktionen sparar dokumenten i `admin_dokument` med `utb-` först i namnet, så de syns aldrig under Mallar, och tar texter upp till 3 000 000 tecken.
 - Releaser (Halkvakt DECISIONS #1126, Malin 11/12 och 14/12): `releaser.html` under TEAMET visar förslag på releaser och det som
   har släppts per plattform (iPhone, Android, webben), med version, datum, kort överblick och länkar till artefakten och Claudes
