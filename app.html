@@ -142,14 +142,16 @@
     var varn = { ios: serie(d.varningar, dd, "ios"), android: serie(d.varningar, dd, "android") };
     var snitt = function (s) { var t = s.slice(-sju.length); return t.length ? summa(t) / t.length : 0; };
     var ingenPlay = !d.hamtad || !d.hamtad.play;
-    HVS.nyckeltal($("nyckeltal"), [
+    var anv = d.anvant;   // Halkvakt sql/206: alla telefoner som någon gång startat vakten, oavsett vald period
+    HVS.nyckeltal($("nyckeltal"), (anv ? [{ etikett: "HAR ANVÄNT HALKVAKT", varde: T(anv.ios + anv.android),
+      sub: "telefoner som startat vakten sedan " + HVS.dag(anv.fran).toLowerCase() + " · iPhone " + T(anv.ios) + " · Android " + T(anv.android) }] : []).concat([
       { etikett: "NEDLADDNINGAR", varde: T(summa(ned.ios) + summa(ned.android)),
         sub: "iPhone " + T(summa(ned.ios)) + " · Android " + (ingenPlay ? "–" : T(summa(ned.android))) },
       { etikett: "AKTIVA TELEFONER PER DYGN", varde: T(snitt(akt.ios) + snitt(akt.android)),
         sub: "snitt sista 7 dygnen · iPhone " + T(snitt(akt.ios)) + " · Android " + T(snitt(akt.android)) },
       { etikett: "VARNINGAR", varde: T(summa(varn.ios) + summa(varn.android)),
         sub: "iPhone " + T(summa(varn.ios)) + " · Android " + T(summa(varn.android)) }
-    ]);
+    ]));
     var kurva = function (id, varden, namn, farg) { HVS.kurva($(id), dd, [{ namn: namn, varden: varden, farg: farg, summa: summa(varden) }], { etikett: namn }); };
     kurva("ned-ios", ned.ios, "Första nedladdningar", GUL);
     kurva("ned-android", ned.android, "Installationer", GUL);
@@ -257,7 +259,7 @@
   // Påhittade tal i samma form som admin_app(), bara med ?exempel=1.
   function exempeldata(p) {
     var dd = lista(p.fran, p.till), r = function (lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); };
-    var ut = { fran: p.fran, till: p.till, hamtad: { appstore: new Date().toISOString(), play: new Date().toISOString(), play_sista_dygn: dd[Math.max(0, dd.length - 3)] },
+    var ut = { fran: p.fran, till: p.till, anvant: { fran: "2026-11-04", ios: 1840, android: 920 }, hamtad: { appstore: new Date().toISOString(), play: new Date().toISOString(), play_sista_dygn: dd[Math.max(0, dd.length - 3)] },
       nedladdningar: [], aktiva: [], starter: [], varningar: [], val: [], intro: [] };
     dd.forEach(function (dag, i) {
       ["ios", "android"].forEach(function (a) {
