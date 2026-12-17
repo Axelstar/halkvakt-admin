@@ -46,18 +46,18 @@
     <h1><b>HALKVAKT</b>Sociala medier</h1>
     <nav class="undermeny" aria-label="Sociala medier"><a href="social" aria-current="page">Regler</a><a href="social-inlagg">Inlägg</a><a href="social-tips">Tips</a><a href="social-stories">Stories</a><a href="social-trender">Trendar</a><a href="social-mallar">Mallar</a><a href="social-bilder">Bilder</a></nav>
     <p class="ingress">Så här postar Halkvakt idag. Allt sker automatiskt, utan att någon granskar inlägget först. Reglerna står som fasta värden i koden (<code>marknadsforing/posta.mjs</code> i Halkvakt-repot), så den här sidan visar dem men kan inte ändra dem än.</p>
-    <p class="meta">Läst ur koden 20 november 2026, Halkvakt-repot commit 176bc07.</p>
+    <p class="meta">Dagsläget uppdaterat 17 december 2026 (DECISIONS #1142). Resten läst ur koden 20 november 2026, Halkvakt-repot commit 176bc07.</p>
 
     <div class="sektion lagen">
       <div class="ruta">
         <h2>Dagsläget</h2>
-        <div class="stor">3 pass</div>
-        <p>Morgon, lunch och kväll: 05.50, 11.50 och 16.50 vintertid (06.50, 12.50 och 17.50 sommartid). Varje pass postar högst ett inlägg, och bara om något har hänt.</p>
+        <div class="stor">05.50 · 11.30</div>
+        <p>05.50: Halkvakts morgonrapport, om minst ett län har rapporterad halka. 11.30: en händelse, bara om det finns en. Tiderna är vintertid; på sommartid går de en timme senare.</p>
       </div>
       <div class="ruta">
         <h2>Larmen</h2>
         <div class="stor">var 30:e min</div>
-        <p>Kollas varje halvtimme (:07 och :37), strax efter att halkläget uppdaterats. Postas så fort det händer och tar ingen av dagslägets platser.</p>
+        <p>Kollas varje halvtimme (:07 och :37), strax efter att halkläget uppdaterats. Postas så fort det händer och tar inte dagslägets plats.</p>
       </div>
       <div class="ruta">
         <h2>Kanaler</h2>
@@ -71,11 +71,9 @@
       <div class="tabell"><table>
         <thead><tr><th>Regel</th><th>Värde</th><th>Vad den gör</th></tr></thead>
         <tbody>
-          <tr><td>Inlägg per dygn, dagsläget</td><td class="v">3</td><td>Högst tre dagslägesinlägg per dygn. Larmen räknas inte hit.</td></tr>
-          <tr><td>Tid mellan dagslägesinlägg</td><td class="v">4 h</td><td>Minst fyra timmar sedan förra dagslägesinlägget.</td></tr>
+          <tr><td>Inlägg per dygn, dagsläget</td><td class="v">2</td><td>Högst ett per pass: morgonrapporten 05.50 och en händelse 11.30. Larmen räknas inte hit.</td></tr>
           <tr><td>Larm per dygn</td><td class="v">4</td><td>Högst fyra larm per dygn, så att en stormdag med tio SMHI-varningar inte blir tio inlägg i rad.</td></tr>
           <tr><td>Samma sak igen</td><td class="v">20 h</td><td>Samma sorts inlägg för samma län, eller samma SMHI-varning, postas högst en gång per 20 timmar. 20 och inte 24 så att morgonpasset inte fastnar på att det var en minut för tidigt.</td></tr>
-          <tr><td>Svepinlägget</td><td class="v">1 per pass</td><td>Högst ett svepinlägg per pass och dag.</td></tr>
           <tr><td>Gammal data</td><td class="v">2 h</td><td>Är halkläget äldre än två timmar postas ingenting.</td></tr>
         </tbody>
       </table></div>
@@ -83,14 +81,13 @@
 
     <div class="sektion ruta">
       <h2>Vad som vinner</h2>
-      <p>Varje körning väljer en enda vinnare, i ordningen nedan. Det som förlorar köas inte utan släpps. Är spärren nådd postas ingenting alls.</p>
+      <p>Larmen och händelserna väljer en enda vinnare per körning, i ordningen nedan. Det som förlorar köas inte utan släpps. Är spärren nådd postas ingenting alls. Kl. 05.50 går alltid morgonrapporten.</p>
       <div class="tabell"><table>
-        <thead><tr><th></th><th>Larmen (var 30:e min)</th><th></th><th>Dagsläget (morgon, lunch, kväll)</th></tr></thead>
+        <thead><tr><th></th><th>Larmen (var 30:e min)</th><th></th><th>Händelserna (11.30)</th></tr></thead>
         <tbody>
           <tr><td class="nr">1</td><td>SMHI-varning</td><td class="nr">1</td><td>Stor förändring sedan i går</td></tr>
           <tr><td class="nr">2</td><td>Höstens första</td><td class="nr">2</td><td>Höstens kallaste</td></tr>
-          <tr><td class="nr"></td><td></td><td class="nr">3</td><td>Veckan på vägarna (söndag kväll)</td></tr>
-          <tr><td class="nr"></td><td></td><td class="nr">4</td><td>Svepinlägget, när inget annat har hänt</td></tr>
+          <tr><td class="nr"></td><td></td><td class="nr">3</td><td>Veckan på vägarna (söndagar)</td></tr>
         </tbody>
       </table></div>
     </div>
@@ -98,10 +95,11 @@
     <div class="sektion ruta">
       <h2>När ett län är med</h2>
       <ul class="punkter">
-        <li>Ett län räknas när Trafikverket rapporterar halka på <b>minst 1 vägavsnitt</b> eller <b>minst 3 stationer</b> visar vägbana på 0 °C eller kallare.</li>
-        <li>Länen sorteras efter mest halka, sedan flest kalla stationer.</li>
-        <li>Texten tar med högst <b>5 län</b>, och resten blir en rad: <i>Halka eller minusgrader även i N län till.</i></li>
-        <li>Bilden visar 5 län, eller 3 när den har ett stort tal eller ett varningskort. Svepinlägget visar upp till 8 län.</li>
+        <li><b>Morgonrapporten:</b> ett län är med när Trafikverket rapporterar halka på minst 1 vägavsnitt. Länen står i bokstavsordning i bilderna och efter mest halka i texten, som räknar upp högst 8.</li>
+        <li><b>Larmen:</b> ett län räknas när Trafikverket rapporterar halka på <b>minst 1 vägavsnitt</b> eller <b>minst 3 stationer</b> visar vägbana på 0 °C eller kallare.</li>
+        <li>I larmen sorteras länen efter mest halka, sedan flest kalla stationer.</li>
+        <li>Larmets text tar med högst <b>5 län</b>, och resten blir en rad: <i>Halka eller minusgrader även i N län till.</i></li>
+        <li>Larmets bild visar 5 län, eller 3 när den har ett stort tal eller ett varningskort.</li>
         <li>Är inget län med och inget larm har gått blir det inget inlägg. Fria vägar är ingen nyhet.</li>
       </ul>
     </div>
@@ -132,7 +130,7 @@ Kör efter väglaget, inte efter vanan.</div>
       </div>
 
       <div class="typ">
-        <div class="rad"><span class="chip mork">Dagsläge</span><b>Stor förändring sedan i går</b></div>
+        <div class="rad"><span class="chip mork">Händelse 11.30</span><b>Stor förändring sedan i går</b></div>
         <p>Jämfört med samma tid i går (en mätning 20–28 timmar bakåt): halkan har minst fördubblats <b>och</b> ökat med minst 10 vägavsnitt, <b>eller</b> minst 2 län har fått ny halka.</p>
         <div class="exempel">19/11, lunch:
 Trafikverket rapporterar halka på 369 vägavsnitt, mot 243 vid samma tid i går.
@@ -140,16 +138,16 @@ Ny halka sedan i går: Uppsala län, Kronoberg och Halland.</div>
       </div>
 
       <div class="typ">
-        <div class="rad"><span class="chip mork">Dagsläge</span><b>Höstens kallaste</b></div>
-        <p>Den kallaste vägbanan just nu är minst 0,5 °C kallare än säsongens hittills lägsta, och högst −3 °C.</p>
+        <div class="rad"><span class="chip mork">Händelse 11.30</span><b>Höstens kallaste</b></div>
+        <p>Den kallaste vägbanan just nu är minst 0,5 °C kallare än säsongens hittills lägsta, och högst −3 °C. Nattens mätning från morgonpasset räknas med.</p>
         <div class="exempel">11/11, lunch:
 −12,4 °C på vägbanan vid Kätkesuando i Norrbotten kl. 11:30.
 Det är höstens kallaste vägbana hittills i Halkvakts mätningar. Förra lägsta var −11,7 °C vid Kätkesuando.</div>
       </div>
 
       <div class="typ">
-        <div class="rad"><span class="chip mork">Dagsläge</span><b>Veckan på vägarna</b></div>
-        <p>Bara söndagens kvällspass. Kräver minst 5 dagar med mätningar under veckan, och minst en dag med halka eller minusgrader. Bilden är ett stapeldiagram med halkan per dag.</p>
+        <div class="rad"><span class="chip mork">Händelse 11.30</span><b>Veckan på vägarna</b></div>
+        <p>Bara söndagar. Kräver minst 5 dagar med mätningar under veckan, och minst en dag med halka eller minusgrader. Bilden är ett stapeldiagram med halkan per dag.</p>
         <div class="exempel">15/11, kväll:
 Veckan på vägarna: halka rapporterades 7 av 7 dagar.
 Mest halka i fredags: 423 vägavsnitt.
@@ -157,9 +155,9 @@ Kallast: −16,1 °C på vägbanan vid Kätkesuando (Norrbotten) i fredags.</div
       </div>
 
       <div class="typ">
-        <div class="rad"><span class="chip mork">Dagsläge</span><b>Svepinlägget</b></div>
-        <p>Postas när inget av ovanstående har hänt men minst ett län är med. Det är ett karusellinlägg: omslaget med länen, ett gult kort per län (högst 8) och appen sist, alltså högst 10 bilder. På X går bara de fyra första bilderna med.</p>
-        <div class="exempel">I morse, 20/11:
+        <div class="rad"><span class="chip mork">Dagsläge</span><b>Morgonrapporten</b></div>
+        <p>Ett svepinlägg varje morgon när minst ett län har rapporterad halka. <b>Ett län:</b> länet på omslaget, sedan appen. <b>2–8 län:</b> omslaget, en bild per län och appen. <b>Fler än 8:</b> omslaget, två eller tre län per bild och appen. Aldrig fler än 10 bilder. För varje län visas tre vägar: E-vägarna först, sedan de lägsta vägnumren. På X går bara de fyra första bilderna med.</p>
+        <div class="exempel">20/11:
 Halkläget kl. 05:30, fredag 20 november: halka på 429 vägavsnitt i 16 län. Svep för att se ditt län.
 
 Norrbotten: halka på 57 av 58 vägavsnitt, 56 stationer under noll, kallast −10,7 °C vid Merkenäs V.
@@ -173,7 +171,7 @@ Norrbotten: halka på 57 av 58 vägavsnitt, 56 stationer under noll, kallast −
         <thead><tr><th>Kanal</th><th>Länkar</th><th>Övrigt</th></tr></thead>
         <tbody>
           <tr><td>Facebook</td><td>Klickbara: halkvakt.se/lan och App Store-länken i varje inlägg.</td><td>Postas först. Faller Instagram efteråt postas Facebook inte en gång till.</td></tr>
-          <tr><td>Instagram</td><td><i>Länken finns i vår profil</i>, eftersom Instagram inte gör länkar klickbara.</td><td>Svepinlägget blir en karusell.</td></tr>
+          <tr><td>Instagram</td><td><i>Länken finns i vår profil</i>, eftersom Instagram inte gör länkar klickbara.</td><td>Morgonrapporten blir en karusell.</td></tr>
           <tr><td>X</td><td>Inga länkar. Ett inlägg med länk kostar ungefär tretton gånger mer på X.</td><td>Instagram-texten kortad till 280 tecken med en kort svans. Högst 4 bilder.</td></tr>
         </tbody>
       </table></div>
@@ -195,7 +193,7 @@ Norrbotten: halka på 57 av 58 vägavsnitt, 56 stationer under noll, kallast −
         <li><code>marknadsforing/posta.mjs</code> innehåller alla regler och texter ovan.</li>
         <li><code>.github/workflows/halkvakt-live.yml</code> kör dagsläget och <code>halkvakt-larm.yml</code> larmen. Båda startas av pulsklockan.</li>
         <li><code>marknadsforing/postat.json</code> är kvittona som spärrarna räknar på.</li>
-        <li>Besluten: DECISIONS #598–#601 (flödet, spärrarna och länkarna), #610 (oberoende-raden), #622 (#halkvakt sist), #626 (bilden), #627 (larmen), #645 (X) och #777 (svepinlägget).</li>
+        <li>Besluten: DECISIONS #598–#601 (flödet, spärrarna och länkarna), #610 (oberoende-raden), #622 (#halkvakt sist), #626 (bilden), #627 (larmen), #645 (X), #777 (svepinlägget) och #1142 (morgonrapporten).</li>
       </ul>
       <p style="margin-top:12px">En ändring av någon regel här kräver idag en ändring i koden och ett beslut i DECISIONS. Nästa steg är att flytta reglerna till databasen så att de går att ändra på den här sidan.</p>
     </div>
