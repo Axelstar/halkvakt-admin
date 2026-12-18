@@ -56,10 +56,11 @@ var HVS = (function () {
   // Line chart with numbers. dagar: ["2026-11-06", …]; serier: [{namn, varden:[…], farg, streckad?}].
   // opt.staplad: one column per day with the series stacked (first at the bottom), labels on the total.
   // opt.grupp {namn, antal}: the sum of the first antal series, in the tooltip and the legend. opt.decimaler: for small averages.
+  // opt.enhet: text after each number (" %"). A null value is a gap in the line.
   function kurva(n, dagar, serier, opt) {
     opt = opt || {}; n.textContent = "";
     var H = opt.hojd || 220, W = 870, L = dagar.length;
-    var skriv = function (v) { return opt.decimaler ? v.toLocaleString("sv-SE", { minimumFractionDigits: opt.decimaler, maximumFractionDigits: opt.decimaler }) : tal(v); };
+    var skriv = function (v) { return v == null ? "–" : (opt.decimaler ? v.toLocaleString("sv-SE", { minimumFractionDigits: opt.decimaler, maximumFractionDigits: opt.decimaler }) : tal(v)) + (opt.enhet || ""); };
     var totalt = dagar.map(function (_, i) { return serier.reduce(function (a, se) { return a + se.varden[i]; }, 0); });
     var gruppen = function (f) { return serier.slice(0, opt.grupp.antal).reduce(function (a, se) { return a + f(se); }, 0); };
     var alla = opt.staplad ? totalt : []; if (!opt.staplad) serier.forEach(function (s) { alla = alla.concat(s.varden); });
@@ -67,7 +68,7 @@ var HVS = (function () {
     var x = function (i) { return opt.staplad ? (i + 0.5) * W / L : L < 2 ? W / 2 : i * W / (L - 1); }, y = function (v) { return H - (v / topp) * H; };
     var ram = el("div", "kurvram");
     var axel = el("div", "kurvaxel");
-    [1, 0.5, 0].forEach(function (f) { var s = el("span", "", opt.decimaler && topp * f % 1 ? skriv(topp * f) : tal(topp * f)); s.style.top = (100 * (1 - f)) + "%"; axel.appendChild(s); });
+    [1, 0.5, 0].forEach(function (f) { var s = el("span", "", opt.enhet || (opt.decimaler && topp * f % 1) ? skriv(topp * f) : tal(topp * f)); s.style.top = (100 * (1 - f)) + "%"; axel.appendChild(s); });
     ram.appendChild(axel);
     var yta = el("div", "kurvyta");
     var s = svg("svg", { viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "none", role: "img", "aria-label": opt.etikett || "Diagram" });
@@ -82,7 +83,7 @@ var HVS = (function () {
       });
     });
     else serier.forEach(function (se) {
-      var p = svg("polyline", { points: se.varden.map(function (v, i) { return x(i) + "," + y(v); }).join(" "), fill: "none", stroke: se.farg,
+      var p = svg("path", { d: se.varden.map(function (v, i) { return v == null ? "" : (i && se.varden[i - 1] != null ? "L" : "M") + x(i) + "," + y(v); }).join(""), fill: "none", stroke: se.farg,
         "stroke-width": se.streckad ? 2 : 3, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" });
       if (se.streckad) p.setAttribute("stroke-dasharray", "5 5");
       s.appendChild(p);
@@ -91,9 +92,11 @@ var HVS = (function () {
     s.appendChild(linje);
     yta.appendChild(s);
     // The latest and the highest value of the first series, written on the chart.
-    var forsta = opt.staplad ? { varden: totalt } : serier[0], sista = L - 1, hogst = forsta.varden.indexOf(Math.max.apply(null, forsta.varden));
+    var forsta = opt.staplad ? { varden: totalt } : serier[0], sista = L - 1;
+    while (sista > 0 && forsta.varden[sista] == null) sista--;
+    var hogst = forsta.varden.indexOf(Math.max.apply(null, forsta.varden));
     [[sista, "Senast"], [hogst, "Högst"]].forEach(function (m, j) {
-      if (m[0] < 0 || (j === 1 && m[0] === sista)) return;
+      if (m[0] < 0 || forsta.varden[m[0]] == null || (j === 1 && m[0] === sista)) return;
       var e = el("span", "kurvetikett", skriv(forsta.varden[m[0]]));
       e.style.left = (100 * x(m[0]) / W) + "%"; e.style.top = (100 * y(forsta.varden[m[0]]) / H) + "%";
       e.title = m[1] + ", " + dag(dagar[m[0]]);
