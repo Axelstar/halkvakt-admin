@@ -66,6 +66,14 @@
       <section class="panel diagram"><h2 class="stor">Android</h2><div id="per-android"></div></section>
     </div>
 
+    <div id="kvar" hidden>
+      <div class="mitt"><h2>Kvar i användning</h2><p class="under">Hur många av hundra telefoner som är igång ett vanligt dygn, efter hur länge sedan de startade vakten första gången. Varje punkt är snittet för sju dygn. Håller linjen sig jämn fortsätter förarna använda Halkvakt. Talen är ungefärliga, och de visar inte hur många som har slutat: den som kör två dagar i veckan är inte igång varje dygn.</p></div>
+      <div class="par">
+        <section class="panel diagram"><h2 class="stor">iPhone</h2><div id="kvar-ios"></div></section>
+        <section class="panel diagram"><h2 class="stor">Android</h2><div id="kvar-android"></div></section>
+      </div>
+    </div>
+
     <div class="sidhuvud" style="margin-top:36px">
       <div><h1 style="font-size:20px">Introduktionen</h1><p>Hur många som tar sig igenom varje steg och vad de väljer, per version av introduktionen.</p></div>
       <div class="hoger"><div class="val" role="group" aria-label="Telefon" id="appval">
@@ -171,6 +179,16 @@
       HVS.kurva($("per-" + a), dd, [{ namn: "Snitt per telefon", varden: per, farg: BLA,
         text: tot ? (summa(varn[a]) / tot).toLocaleString("sv-SE", { maximumFractionDigits: 1 }) + " i perioden" : "–" }], { etikett: "Varningar per telefon och dygn, snitt", decimaler: 1 });
     });
+    // Andelen igång per ålder kom med Halkvakt sql/208: a aktiva av m möjliga, över sju dygn. För få möjliga ger inget värde.
+    var kvar = d.kvar || [], kd = kvar.length ? lista(kvar[0].dag, kvar[kvar.length - 1].dag) : [];
+    $("kvar").hidden = !kvar.length;
+    if (kvar.length) ["ios", "android"].forEach(function (a) {
+      HVS.kurva($("kvar-" + a), kd, [["1-7", "Dag 1–7", GUL], ["8-30", "Dag 8–30", GRON], ["over30", "Över 30 dagar", BLA]].map(function (x) {
+        var i = {}; kvar.forEach(function (r) { if (r.app === a && r.v === x[0]) i[r.dag] = 100 * r.a / r.m; });
+        var v = kd.map(function (dag) { return i[dag] == null ? null : i[dag]; }), finns = v.filter(function (n) { return n != null; });
+        return { namn: x[1], varden: v, farg: x[2], text: finns.length ? T(finns[finns.length - 1]) + " % senast" : "för få telefoner än" };
+      }), { etikett: "Andel telefoner igång ett vanligt dygn, efter hur länge de haft appen", enhet: " %" });
+    });
     var h = d.hamtad || {};
     $("ned-under").textContent = "iPhone ur Apples försäljningsrapport (första nedladdningar, alla länder" + (h.appstore ? ", hämtad " + HVS.sedan(h.appstore) : "") + "). " +
       (ingenPlay ? "Android ur Google Plays installationsrapport, som inte är kopplad än: rutan står tom tills nyckeln finns."
@@ -260,7 +278,7 @@
   function exempeldata(p) {
     var dd = lista(p.fran, p.till), r = function (lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); };
     var ut = { fran: p.fran, till: p.till, anvant: { fran: "2026-11-04", ios: 1840, android: 920 }, hamtad: { appstore: new Date().toISOString(), play: new Date().toISOString(), play_sista_dygn: dd[Math.max(0, dd.length - 3)] },
-      nedladdningar: [], aktiva: [], starter: [], varningar: [], val: [], intro: [] };
+      nedladdningar: [], aktiva: [], starter: [], varningar: [], kvar: [], val: [], intro: [] };
     dd.forEach(function (dag, i) {
       ["ios", "android"].forEach(function (a) {
         var k = a === "ios" ? 1 : 0.6;
@@ -270,6 +288,7 @@
         [["slippery_segment", 90], ["accident", 8], ["icing_point", 20], ["wildlife", 2], ["smavag", 35], ["kandidat", 50], ["camera", 90]].forEach(function (f) {
           ut.varningar.push({ dag: dag, app: a, fara: f[0], n: Math.round(r(f[1] / 2, f[1] * 1.5) * k) });
         });
+        if (i < dd.length - 1) [["1-7", 42, 0], ["8-30", 28, 5], ["over30", 24, 18]].forEach(function (x) { if (i >= x[2]) ut.kvar.push({ dag: dag, app: a, v: x[0], a: Math.round(x[1] * (a === "ios" ? 10 : 8) + r(-15, 15)), m: 1000 }); });
         var klar = Math.round(r(6, 20) * k);
         ut.val.push({ dag: dag, app: a, h: "onboarding_klar", v: "", n: klar }, { dag: dag, app: a, h: "behorighet", v: "alltid", n: Math.round(klar * 0.55) },
           { dag: dag, app: a, h: "behorighet", v: "nar", n: Math.round(klar * 0.3) }, { dag: dag, app: a, h: "behorighet", v: "nekad", n: Math.round(klar * 0.1) },
