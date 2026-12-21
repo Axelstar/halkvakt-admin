@@ -110,6 +110,8 @@
   details.mer { margin-top:10px; border:1px dashed var(--skilje); border-radius:14px; }
   details.mer > summary { cursor:pointer; list-style:none; padding:14px 18px; font:500 12px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--dampad); min-height:44px; }
   details.mer > summary::-webkit-details-marker { display:none; }
+  .viltlista { max-height:60vh; overflow:auto; margin-top:12px; } .viltlista th { position:sticky; top:0; background:var(--panel, #10171A); text-align:left; font:500 12px var(--mono); color:var(--dampad); padding:6px 0; } .viltlista th.n { text-align:right; } .viltlista .n { padding-left:18px; white-space:nowrap; }
+  #vilt-sok { width:100%; max-width:320px; min-height:44px; padding:8px 14px; border-radius:10px; border:1px solid var(--kant); background:transparent; color:var(--text); font:400 16px var(--sans); }
   details.mer > summary::before { content:"+ "; color:var(--text2); }
   details.mer[open] > summary::before { content:"− "; }
   details.mer > .innehall { padding:0 10px 10px; }
@@ -189,6 +191,19 @@
         <div class="ruta"><h2>Klick till appen, varifrån</h2><table id="appkallor"></table>
           <p class="forklaring">Var besökaren kom in samma dygn. <span id="appmal"></span></p></div>
         <div class="ruta"><h2>Klick till appen, från vilken sida</h2><table id="appsidor"></table></div>
+      </div>
+
+      <!-- Viltsidorna (Halkvakt kort #687): besöken på hela landets sida och per kommun, ur vilt_besok() (sql/209). Dold tills de har besök. -->
+      <div id="vilt" hidden>
+        <div class="grid">
+          <div class="ruta"><h2>Viltsidorna</h2><table id="vilt-delar"></table><p class="forklaring" id="vilt-text"></p></div>
+          <div class="ruta"><h2>Viltsidorna, mest lästa kommuner</h2><table id="vilt-topp"></table></div>
+        </div>
+        <details class="mer">
+          <summary>Viltsidorna, alla 290 kommuner</summary>
+          <div class="innehall"><input id="vilt-sok" type="search" placeholder="Sök kommun" aria-label="Sök kommun">
+            <div class="viltlista"><table id="vilt-alla"></table></div></div>
+        </details>
       </div>
 
       <details class="mer">
@@ -293,6 +308,7 @@
 </div>
 
 <script src="assets/admin.js"></script>
+<script src="assets/viltkommuner.js"></script>
 <script>
 (function () {
   var LANKAR = [
@@ -657,9 +673,36 @@
     }).join("") : tomRad();
   }
 
+  // Viltsidorna: tre rader för delarna, de tolv mest lästa kommunerna och hela listan med sökning. Dagsbesökare räknas per dygn.
+  var viltKommuner = [];
+  function viltTabell() {
+    var q = $("vilt-sok").value.trim().toLowerCase();
+    $("vilt-alla").innerHTML = '<tr><th>Kommun</th><th class="n">Visningar</th><th class="n">Dagsbesökare</th><th class="n">Appklick</th></tr>' +
+      viltKommuner.filter(function (k) { return k.namn.toLowerCase().indexOf(q) >= 0; }).map(function (k) {
+        return '<tr><td class="namn">' + esc(k.namn) + '</td><td class="n">' + fmt(k.visningar) + '</td><td class="n">' + fmt(k.besokare) + '</td><td class="n">' + fmt(k.appklick) + "</td></tr>";
+      }).join("");
+  }
+  function ritaVilt(v) {
+    var noll = { visningar: 0, besokare: 0, ingangar: 0, appklick: 0 }, tot = v.totalt || noll, namn = window.HV_VILTKOMMUNER || {}, per = {};
+    $("vilt").hidden = !tot.visningar;
+    if (!tot.visningar) return;
+    (v.kommuner || []).forEach(function (k) { per[k.slug] = k; });
+    viltKommuner = Object.keys(namn).map(function (s) { return Object.assign({ namn: namn[s] }, noll, per[s] || {}); })
+      .sort(function (a, b) { return b.visningar - a.visningar || a.namn.localeCompare(b.namn, "sv"); });
+    var lasta = viltKommuner.filter(function (k) { return k.visningar; }), summa = lasta.reduce(function (a, k) { return a + k.visningar; }, 0);
+    lista($("vilt-delar"), [{ namn: "Hela landet", visningar: (v.riket || noll).visningar }, { namn: "Kommunsidorna", visningar: summa },
+      { namn: "Vad du gör vid en viltolycka", visningar: (v.olycka || noll).visningar }], function (r) { return r.namn; });
+    $("vilt-text").textContent = fmt(tot.visningar) + " visningar av " + fmt(tot.besokare) + " dagsbesökare, " + fmt(tot.ingangar) + " besök in utifrån och " + fmt(tot.appklick) +
+      " klick till appen. " + lasta.length + " av 290 kommuner har haft besök i perioden.";
+    lista($("vilt-topp"), lasta, function (r) { return r.namn; });
+    viltTabell();
+  }
+  $("vilt-sok").addEventListener("input", viltTabell);
+
   function ladda() {
     satPeriod();
     var f = fran, t = till;
+    HV.api("vilt", { fran: f, till: t }).then(function (v) { if (f === fran && t === till) ritaVilt(v); }).catch(function () { $("vilt").hidden = true; });
     HV.api("statistik", { fran: f, till: t })
       .then(function (d) { if (f !== fran || t !== till) return; $("sida").hidden = false; rita(d); })
       .catch(function (e) { if (e.status !== 401) { $("sida").hidden = false; $("genererad").textContent = "Kunde inte hämta siffrorna just nu."; } });
