@@ -141,6 +141,13 @@
   function sida(namn, fn) {
     api("jag").then(function (jag) {
       ritaMeny(jag);
+      // Our own visits to halkvakt.se are not counted (Halkvakt DECISIONS #1174): halkvakt.se/oss.html, loaded hidden, marks this
+      // browser's visits there today as ours, earlier ones too. Nothing is stored in the browser.
+      if (!document.getElementById("hv-oss")) {
+        var oss = document.createElement("iframe");
+        oss.id = "hv-oss"; oss.hidden = true; oss.src = "https://halkvakt.se/oss.html";
+        document.body.appendChild(oss);
+      }
       var inne = document.getElementById("hv-innehall"), nej = document.getElementById("hv-nej");
       if (namn && !far(jag, namn)) { if (nej) nej.hidden = false; return; }
       if (inne) inne.hidden = false;
