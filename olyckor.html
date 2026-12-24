@@ -213,8 +213,9 @@
   // med en tydlig lapp.
   var OF_LAGER = { "Både A1 och K": "#7FB7FF", "Bara A1": "#B9D6FF", "Bara K": "var(--gron)", "Varken A1 eller K, men ett annat lager": "var(--gul)", "Inget lager": "#FF8A7A" };
   var OF_EXEMPEL = { fran: "2026-11-06", till: "2026-11-21",
-    sasong: { olyckor: 412, halkkopplade: 38, ratt: 21, missar: 17, kollisioner: 6 },
-    namnare: [{ klass: "TYDLIG", olyckor: 14, varnade: 10 }, { klass: "TROLIG, ett fordon", olyckor: 16, varnade: 8 }, { klass: "TROLIG, kollision", olyckor: 8, varnade: 3 },
+    sasong: { olyckor: 412, halkkopplade: 38, ratt: 21, missar: 17, kollisioner: 6, halkkoppladeUtanRimfrost: 33, rattUtanRimfrost: 19 },
+    namnare: [{ klass: "TYDLIG", olyckor: 14, varnade: 10 }, { klass: "TROLIG, ett fordon", olyckor: 11, varnade: 6 }, { klass: "TROLIG, rimfrost", olyckor: 5, varnade: 2 },
+      { klass: "TROLIG, kollision", olyckor: 8, varnade: 3 },
       { klass: "OKLAR", olyckor: 190, varnade: 41 }, { klass: "INTE, vilt", olyckor: 129, varnade: 12 }, { klass: "INTE, varmt", olyckor: 55, varnade: 2 }],
     omraden: [{ omrade: "Täckningen", missar: 5 }, { omrade: "Rimfrosten", missar: 3 }, { omrade: "Fukten syntes inte", missar: 2 }, { omrade: "Ytan i modellen", missar: 1 }],
     missar: [{ dag: "2026-11-20", tid: "07:10", vag: "väg 92", klass: "TYDLIG", omrade: "Täckningen", atgard: "kort #647", arende: null },
@@ -247,7 +248,10 @@
     $("of-halk").textContent = s.halkkopplade;
     $("of-halk-s").textContent = "av " + s.olyckor + " olyckor (" + ofPro(s.halkkopplade, s.olyckor) + "), med tydlig eller trolig koppling till halka";
     $("of-ratt").textContent = s.ratt;
+    // Utan klassen TROLIG, rimfrost (Halkvakt DECISIONS #1183): rimfrostdiagnosen fann ingen belagd överrisk i olyckorna.
     $("of-ratt-s").textContent = ofPro(s.ratt, s.halkkopplade) + " av de halkkopplade hade en aktiv varning på platsen" +
+      (s.halkkoppladeUtanRimfrost != null && s.halkkoppladeUtanRimfrost < s.halkkopplade ? ". Utan klassen TROLIG, rimfrost: " +
+        ofPro(s.rattUtanRimfrost, s.halkkoppladeUtanRimfrost) + " (" + s.rattUtanRimfrost + " av " + s.halkkoppladeUtanRimfrost + ")" : "") +
       (s.rattVaglaget ? ". " + s.rattVaglaget + " av dem är TROLIG, väglaget, och får inte anföras utåt" : "");
     $("of-miss").textContent = s.missar;
     $("of-miss-s").textContent = "Halkvakt teg" + (s.kollisioner ? ", varav " + s.kollisioner + " kollisioner" : "");
