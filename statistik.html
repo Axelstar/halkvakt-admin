@@ -248,6 +248,7 @@
           <p class="forklaring" style="margin:0 8px 10px">Varje rad visar också om telefonen är <b>ny</b> (installerad efter räknaren) eller <b>befintlig</b>. Rader från version 0.3.15 saknar det och står som <i>okänd</i>.</p>
           <div class="ruta"><h2>Vägen in, alla steg</h2><table id="app-tal" class="lankar"></table></div>
           <div class="ruta"><h2>Förare som kommer tillbaka</h2><table id="app-aktiva" class="lankar"></table></div>
+          <div class="ruta"><h2>Självstartens första vecka, Android</h2><p class="forklaring">En gång per telefon, sju dygn efter att självstarten slogs på. <i>Inget av det</i> är både telefoner som inte märkte bilen och de som inte åkte bil den veckan. Från versionen efter 0.4.7.</p><table id="app-vecka" class="lankar"></table></div>
           <div class="ruta"><h2>Vaktpassen</h2><table id="app-pass" class="lankar"></table></div>
           <div class="ruta"><h2>Varningarna, i detalj</h2><table id="app-varningar" class="lankar"></table></div>
           <div class="ruta"><h2>Inställningar som ändrats</h2><table id="app-installningar" class="lankar"></table></div>
@@ -522,7 +523,7 @@
     var fsumma = function (pred) { var n = 0; frader.forEach(function (r) { if (pred(r)) n += r.period; }); return n; };
     var bara = appval ? " · bara " + (appval === "ios" ? "iPhone" : "Android") : "";
     var tomt = tomRad("Inget räknat än.");
-    var alla = ["app-tratt", "app-varningar-kort", "app-tal", "app-aktiva", "app-pass", "app-varningar", "app-installningar", "app-fel"];
+    var alla = ["app-tratt", "app-varningar-kort", "app-tal", "app-aktiva", "app-vecka", "app-pass", "app-varningar", "app-installningar", "app-fel"];
     if (!rader.length) {
       alla.forEach(function (id) { $(id).innerHTML = tomt; });
       $("t-forare").textContent = "–"; $("app-dagar").innerHTML = ""; $("app-dagar-text").textContent = ""; $("j-forare").innerHTML = "";
@@ -608,6 +609,13 @@
       [["0", "Första dygnet"], ["1-7", "Dag 1–7"], ["8-30", "Dag 8–30"], ["over30", "Efter 30 dagar"]].map(function (x) {
         return rad(x[1], "dagar sedan telefonen började räkna", summa(ar("aktiv_dag", x[0])));
       })));
+
+    // Självstartens första vecka (Halkvakt DECISIONS #1193): sjalvstart_vecka = slag_utfall, en gång per Androidtelefon.
+    tabell("app-vecka", [["ny", "Slogs på för första gången"], ["tidigare", "Hade varit på tidigare"]].reduce(function (ut, s) {
+      return ut.concat([["startad", "vakten startade själv"], ["signal", "märkte bilen men startade inte"], ["ingen", "inget av det"]].map(function (u) {
+        return rad(s[1] + ": " + u[1], "", summa(ar("sjalvstart_vecka", s[0] + "_" + u[0])));
+      }));
+    }, []));
 
     // Vaktpassen: resa_slut = start:längd:slut. Korta självstarter är det som ska ses.
     var pass = function (del, varde) { return function (r) { return r.handelse === "resa_slut" && r.varde.split(":")[del] === varde; }; };
