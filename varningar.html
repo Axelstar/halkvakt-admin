@@ -39,7 +39,8 @@
   // Varningar (Halkvakt DECISIONS #1065): admin_detaljer(), appens räknare per fara och avstånd.
   var $ = function (id) { return document.getElementById(id); };
   var T = HVS.tal, el = HVS.el;
-  var FARA = { accident: "Olycka", slippery_segment: "Halka", icing_point: "Frysrisk", wildlife: "Vilt", camera: "Fartkamera", kandidat: "Prognos", smavag: "Småvägar" };
+  var FARA = { accident: "Olycka", slippery_segment: "Halka", icing_point: "Frysrisk", wildlife: "Vilt", camera: "Fartkamera", kandidat: "Prognos", smavag: "Småvägar", viltstracka: "Viltsträcka" };
+  // Viltrösten (Halkvakt DECISIONS #1190) räknas med ordet pa_strackan: bilen är redan där, så den har inget avstånd och står inte i diagrammet.
   var ORDNING = ["under400", "400-800", "800-1200", "1200-3000", "over3000"];
   var AVST = { under400: "Under 400 m", "400-800": "400–800 m", "800-1200": "800 m–1,2 km", "1200-3000": "1,2–3 km", over3000: "Över 3 km" };
   var dagar = 7;
@@ -66,7 +67,7 @@
       ], { etikett: "Röstvarningar per dag" });
       $("fara-under").textContent = "Jämfört med " + (dagar === 1 ? "i går" : "de " + dagar + " dagarna innan") + ".";
       HVS.stapelrader($("faror"), v.map(function (x) { var a = HVS.andring(x.nu, x.fore); return { namn: FARA[x.fara] || x.fara, sub: a[0], antal: x.nu }; }));
-      var av = {}, tot = 0; (d.avstand || []).forEach(function (x) { av[x.avstand] = x.antal; tot += x.antal; });
+      var av = {}, tot = 0; (d.avstand || []).forEach(function (x) { if (!AVST[x.avstand]) return; av[x.avstand] = x.antal; tot += x.antal; });
       HVS.stapelrader($("avstand"), ORDNING.map(function (k) { return { namn: AVST[k], antal: av[k] || 0, text: tot ? Math.round(100 * (av[k] || 0) / tot) + " %" : "0 %" }; }));
     }, function () { $("undertext").textContent = "Varningarna gick inte att hämta just nu."; });
   }
