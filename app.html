@@ -54,7 +54,7 @@
       <section class="panel diagram"><h2 class="stor">Android</h2><div id="akt-android"></div></section>
     </div>
 
-    <div class="mitt"><h2>Varningar per dygn</h2><p class="under">Varje gång rösten varnade, uppdelat på vad den varnade för. Peka på en stapel för dygnets tal. De tre blå är halka. <b>Rapporterad</b> kommer från Trafikverket. <b>Prognos</b> och <b>småvägar</b> har Halkvakt räknat fram ur en vädermodell: prognos främst på vägar där Trafikverket mäter väglaget, småvägar där de inte gör det.</p></div>
+    <div class="mitt"><h2>Varningar per dygn</h2><p class="under">Varje gång rösten varnade, uppdelat på vad den varnade för. Peka på en stapel för dygnets tal. De tre blå är halka. <b>Rapporterad</b> kommer från Trafikverket. <b>Prognos</b> och <b>småvägar</b> har Halkvakt räknat fram ur en vädermodell: prognos främst på vägar där Trafikverket mäter väglaget, småvägar där de inte gör det. <b>Vilt</b> är djur som just har rapporterats till Trafikverket. <b>Viltsträcka</b> är en väg med många viltolyckor, i mörker.</p></div>
     <div class="par">
       <section class="panel diagram"><h2 class="stor">iPhone</h2><div id="varn-ios"></div></section>
       <section class="panel diagram"><h2 class="stor">Android</h2><div id="varn-android"></div></section>
@@ -112,7 +112,7 @@
   var STEG = [["valkommen", "Välkomsten"], ["platsen", "Platsen"], ["fragan", "Frågan om kommundata"], ["notiser", "Notiserna"], ["klar", "Slutskärmen"]];
   // Farorna i fast ordning med fast färg, nerifrån och upp i stapeln. De tre halkvarningarna ligger underst, i tre blå (Malin 17/12).
   var FAROR = [["slippery_segment", "Halka, rapporterad", "#2f6fc0"], ["kandidat", "Halka, prognos", "#62a5ee"], ["smavag", "Halka, småvägar", "#b3d3f8"],
-    ["icing_point", "Frysrisk", "#199e70"], ["accident", "Olycka", "#d95926"], ["camera", "Fartkamera", "#9085e9"], ["wildlife", "Vilt", "#c98500"]];
+    ["icing_point", "Frysrisk", "#199e70"], ["accident", "Olycka", "#d95926"], ["camera", "Fartkamera", "#9085e9"], ["wildlife", "Vilt", "#c98500"], ["viltstracka", "Viltsträcka", "#e3bd5f"]];
   var APPNAMN = { ios: "iPhone", android: "Android" };
 
   var iso = function (t) { return t.toLocaleDateString("sv-SE"); };
@@ -267,7 +267,7 @@
         ut.nedladdningar.push({ dag: dag, app: a, n: Math.round(r(8, 30) * k) });
         ut.aktiva.push({ dag: dag, app: a, n: Math.round((40 + i * 2 + r(0, 15)) * k) });
         ut.starter.push({ dag: dag, app: a, v: "sjalv", n: Math.round((70 + i * 3 + r(0, 30)) * k) }, { dag: dag, app: a, v: "hand", n: Math.round(r(10, 30) * k) });
-        [["slippery_segment", 90], ["accident", 8], ["icing_point", 20], ["wildlife", 2], ["smavag", 35], ["kandidat", 50], ["camera", 90]].forEach(function (f) {
+        [["slippery_segment", 90], ["accident", 8], ["icing_point", 20], ["wildlife", 2], ["viltstracka", 12], ["smavag", 35], ["kandidat", 50], ["camera", 90]].forEach(function (f) {
           ut.varningar.push({ dag: dag, app: a, fara: f[0], n: Math.round(r(f[1] / 2, f[1] * 1.5) * k) });
         });
         var klar = Math.round(r(6, 20) * k);
