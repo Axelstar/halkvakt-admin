@@ -28,8 +28,8 @@
     <section class="panel diagram" style="margin-bottom:16px"><h2 class="stor">Per dag, 30 dagar</h2><p class="under">De fyra största versionerna. Peka på kurvan för dagens tal.</p><div id="kurva"></div></section>
     <div class="falt">
       <section class="panel" style="flex:1 1 420px"><h2 class="stor">Versionerna</h2><p class="under">I perioden, störst först.</p><div id="versioner"></div></section>
-      <section class="panel" style="flex:1 1 420px"><h2 class="stor">Fel per version</h2><p class="under">Det som gick fel, en gång per vaktpass och sort.</p>
-        <table class="tabell"><thead><tr><th>VERSION</th><th>FEL</th><th class="n">ANTAL</th></tr></thead><tbody id="fel"></tbody></table></section>
+      <section class="panel" style="flex:1 1 420px"><h2 class="stor">Fel per version</h2><p class="under">Antalet i perioden, och hur många det blir per 100 vaktpass i samma version. Platsen försvann räknas redan vid ett kort avbrott, högst en gång per pass. Start nekad är ett nej från telefonen när vakten skulle starta själv.</p>
+        <table class="tabell"><thead><tr><th>VERSION</th><th>FEL</th><th class="n">ANTAL</th><th class="n">PER 100 PASS</th></tr></thead><tbody id="fel"></tbody></table></section>
     </div>
   </div>
 </div>
@@ -37,37 +37,65 @@
 <script src="assets/sida.js"></script>
 <script>
 (function () {
-  // Appversioner (Halkvakt DECISIONS #1065): admin_detaljer(), aktiv_dag och fel per version ur appens räknare.
+  // Appversioner (Halkvakt DECISIONS #1065): admin_detaljer(), aktiv_dag och fel per version ur appens räknare. Vaktpassen per
+  // version (resa_slut) ur delen statistik, för samma dagar.
   var $ = function (id) { return document.getElementById(id); };
   var T = HVS.tal, el = HVS.el;
   var FEL = { plats_borta: "Platsen försvann", gammal_data: "Gammal data", hamtning_fel: "Hämtningen föll", start_nekad: "Start nekad" };
   var FARG = ["#FFC94A", "#E9EFF2", "#1FB25A", "#6F7C83"];
   var dagar = 7;
   var namn = function (x) { return (x.app === "ios" ? "iPhone " : "Android ") + (x.version || "okänd"); };
+  // The newest version per platform: iPhone and Android are released separately. A version on under 1 % of the platform's phones
+  // yesterday is a test build, not a release. Always yesterday, so the figure does not depend on the period.
+  function nyaste(per, app) {
+    var v = Object.keys(per).filter(function (k) { return k.indexOf(app + " ") === 0; }).map(function (k) { return { version: k.slice(app.length + 1), n: per[k] }; });
+    var tot = v.reduce(function (s, x) { return s + x.n; }, 0);
+    var s = v.filter(function (x) { return x.version !== "?" && x.n >= tot / 100; }).sort(function (a, b) { return b.version.localeCompare(a.version, "sv", { numeric: true }); })[0];
+    return s ? { varde: s.version, sub: Math.round(100 * s.n / tot) + " % av plattformens vaktdagar i går" } : { varde: "–", sub: "inga vaktdagar i går" };
+  }
+  // The errors, with the rate per 100 guard sessions once the sessions are read. Too few sessions give no rate.
+  var MINST_PASS = 50;
+  var hel = function (n) { return T(n).replace(/ /g, "\u00a0"); };   // a number never breaks across two lines
+  function felrader(fel, pass) {
+    var f = $("fel"); f.textContent = "";
+    if (!fel.length) { var tom = el("tr"); tom.appendChild(el("td", "", "Inga fel i perioden.")); f.appendChild(tom); }
+    fel.forEach(function (x) {
+      var n = pass ? pass[x.app + " " + (x.version || "")] || 0 : null, k = n ? 100 * x.antal / n : 0;
+      var tr = el("tr"), v = el("td", "", namn(x));
+      if (n != null) { v.appendChild(el("br")); v.appendChild(el("span", "meta", hel(n) + "\u00a0pass")); }
+      tr.appendChild(v); tr.appendChild(el("td", "", FEL[x.fel] || x.fel)); tr.appendChild(el("td", "n", hel(x.antal)));
+      tr.appendChild(el("td", "n", n == null ? "–" : n < MINST_PASS ? "få\u00a0pass" : k.toLocaleString("sv-SE", { maximumFractionDigits: k < 10 ? 1 : 0 })));
+      f.appendChild(tr);
+    });
+  }
   function ladda() {
+    var valda = dagar;
     $("undertext").textContent = HVS.fonsterText(dagar).replace(" jämfört med", ", jämfört med");
     return HV.api("detaljer", { dagar: dagar }).then(function (d) {
       var v = d.versioner || [], tot = v.reduce(function (s, x) { return s + x.vaktdagar; }, 0);
-      var senaste = v.map(function (x) { return x.version || ""; }).sort(function (a, b) { return b.localeCompare(a, "sv", { numeric: true }); })[0];
-      var paNyast = v.filter(function (x) { return x.version === senaste; }).reduce(function (s, x) { return s + x.vaktdagar; }, 0);
-      HVS.nyckeltal($("nyckeltal"), [
-        { etikett: "VAKTDAGAR", varde: T(tot), sub: "i perioden" },
-        { etikett: "NYASTE VERSIONEN", varde: senaste || "–", sub: tot ? Math.round(100 * paNyast / tot) + " % av vaktdagarna" : "" },
-        { etikett: "IPHONE", varde: T(v.filter(function (x) { return x.app === "ios"; }).reduce(function (s, x) { return s + x.vaktdagar; }, 0)), sub: "vaktdagar" },
-        { etikett: "ANDROID", varde: T(v.filter(function (x) { return x.app === "android"; }).reduce(function (s, x) { return s + x.vaktdagar; }, 0)), sub: "vaktdagar" }
-      ]);
-      HVS.stapelrader($("versioner"), v.map(function (x) { return { namn: namn(x), sub: "i går " + T(x.senaste_dygnet), antal: x.vaktdagar, text: T(x.vaktdagar) + " · " + (tot ? Math.round(100 * x.vaktdagar / tot) : 0) + " %" }; }));
       var per = d.versioner_per_dag || [], idx = {}; per.forEach(function (x) { idx[x.dag] = x.per; });
       var lista = []; for (var i = 29; i >= 0; i--) { var t = new Date(d.idag + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - i); lista.push(t.toISOString().slice(0, 10)); }
+      var igar = idx[lista[28]] || {}, ny = { ios: nyaste(igar, "ios"), android: nyaste(igar, "android") };
+      var antal = function (app) { return T(v.filter(function (x) { return x.app === app; }).reduce(function (s, x) { return s + x.vaktdagar; }, 0)); };
+      HVS.nyckeltal($("nyckeltal"), [
+        { etikett: "VAKTDAGAR", varde: T(tot), sub: "iPhone " + antal("ios") + " · Android " + antal("android") },
+        { etikett: "NYASTE PÅ IPHONE", varde: ny.ios.varde, sub: ny.ios.sub },
+        { etikett: "NYASTE PÅ ANDROID", varde: ny.android.varde, sub: ny.android.sub }
+      ]);
+      HVS.stapelrader($("versioner"), v.map(function (x) { return { namn: namn(x), sub: "i går " + T(x.senaste_dygnet), antal: x.vaktdagar, text: T(x.vaktdagar) + " · " + (tot ? Math.round(100 * x.vaktdagar / tot) : 0) + " %" }; }));
       var summa = {}; per.forEach(function (x) { for (var k in x.per) summa[k] = (summa[k] || 0) + x.per[k]; });
       var storst = Object.keys(summa).sort(function (a, b) { return summa[b] - summa[a]; }).slice(0, 4);
       if (storst.length) HVS.kurva($("kurva"), lista, storst.map(function (k, i) {
         return { namn: k.replace(/^ios /, "iPhone ").replace(/^android /, "Android "), varden: lista.map(function (dd) { return (idx[dd] || {})[k] || 0; }), farg: FARG[i], streckad: i === 3 };
       }), { etikett: "Vaktdagar per version" });
-      var f = $("fel"); f.textContent = "";
       var fel = d.fel_per_version || [];
-      if (!fel.length) { var tr = el("tr"); tr.appendChild(el("td", "", "Inga fel i perioden.")); f.appendChild(tr); }
-      fel.forEach(function (x) { var tr = el("tr"); tr.appendChild(el("td", "", namn(x))); tr.appendChild(el("td", "", FEL[x.fel] || x.fel)); tr.appendChild(el("td", "n", T(x.antal))); f.appendChild(tr); });
+      felrader(fel, null);
+      HV.api("statistik", { fran: lista[30 - valda], till: d.idag }).then(function (st) {
+        if (dagar !== valda) return;
+        var pass = {};
+        ((st.appen || {}).rader || []).forEach(function (r) { if (r.handelse === "resa_slut") { var k = r.app + " " + (r.version || ""); pass[k] = (pass[k] || 0) + r.period; } });
+        felrader(fel, pass);
+      }, function () {});
     }, function () { $("undertext").textContent = "Versionerna gick inte att hämta just nu."; });
   }
   HVS.period($("period"), function (d) { dagar = d; ladda(); });
