@@ -28,7 +28,7 @@
     <section class="panel diagram" style="margin-bottom:16px"><h2 class="stor">Per dag, 30 dagar</h2><p class="under">De fyra största versionerna. Peka på kurvan för dagens tal.</p><div id="kurva"></div></section>
     <div class="falt">
       <section class="panel" style="flex:1 1 420px"><h2 class="stor">Versionerna</h2><p class="under">I perioden, störst först.</p><div id="versioner"></div></section>
-      <section class="panel" style="flex:1 1 420px"><h2 class="stor">Fel per version</h2><p class="under">Antalet i perioden, och hur många det blir per 100 vaktpass i samma version. Platsen försvann räknas redan vid ett kort avbrott, högst en gång per pass. Start nekad är ett nej från telefonen när vakten skulle starta själv.</p>
+      <section class="panel" style="flex:1 1 420px"><h2 class="stor">Fel per version</h2><p class="under">Antalet i perioden, och hur många det blir per 100 vaktpass i samma version. Platsen försvann räknas redan vid ett kort avbrott, högst en gång per pass. Start nekad är ett nej från telefonen när vakten skulle starta själv. Den grå raden visar hur ofta vakten ändå kom igång inom 30 minuter, räknat från version 0.4.5.</p>
         <table class="tabell"><thead><tr><th>VERSION</th><th>FEL</th><th class="n">ANTAL</th><th class="n">PER 100 PASS</th></tr></thead><tbody id="fel"></tbody></table></section>
     </div>
   </div>
@@ -38,7 +38,7 @@
 <script>
 (function () {
   // Appversioner (Halkvakt DECISIONS #1065): admin_detaljer(), aktiv_dag och fel per version ur appens räknare. Vaktpassen per
-  // version (resa_slut) ur delen statistik, för samma dagar.
+  // version (resa_slut) och starterna efter ett nej (efter_nej) ur delen statistik, för samma dagar.
   var $ = function (id) { return document.getElementById(id); };
   var T = HVS.tal, el = HVS.el;
   var FEL = { plats_borta: "Platsen försvann", gammal_data: "Gammal data", hamtning_fel: "Hämtningen föll", start_nekad: "Start nekad" };
@@ -56,14 +56,21 @@
   // The errors, with the rate per 100 guard sessions once the sessions are read. Too few sessions give no rate.
   var MINST_PASS = 50;
   var hel = function (n) { return T(n).replace(/ /g, "\u00a0"); };   // a number never breaks across two lines
-  function felrader(fel, pass) {
+  // efter_nej (DECISIONS #1165): after the first no in a row, the guard started within 30 minutes, or "ingen" when it did not.
+  function igang(x) {
+    var p = Math.round(100 * x.start / x.alla);
+    return (x.alla < MINST_PASS ? hel(x.start) + " av " + hel(x.alla) : p + "\u00a0%") + " kom igång";
+  }
+  function felrader(fel, pass, nej) {
     var f = $("fel"); f.textContent = "";
     if (!fel.length) { var tom = el("tr"); tom.appendChild(el("td", "", "Inga fel i perioden.")); f.appendChild(tom); }
     fel.forEach(function (x) {
       var n = pass ? pass[x.app + " " + (x.version || "")] || 0 : null, k = n ? 100 * x.antal / n : 0;
       var tr = el("tr"), v = el("td", "", namn(x));
       if (n != null) { v.appendChild(el("br")); v.appendChild(el("span", "meta", hel(n) + "\u00a0pass")); }
-      tr.appendChild(v); tr.appendChild(el("td", "", FEL[x.fel] || x.fel)); tr.appendChild(el("td", "n", hel(x.antal)));
+      var f2 = el("td", "", FEL[x.fel] || x.fel), e = x.fel === "start_nekad" && nej && nej[x.app + " " + (x.version || "")];
+      if (e) { f2.appendChild(el("br")); f2.appendChild(el("span", "meta", igang(e))); }
+      tr.appendChild(v); tr.appendChild(f2); tr.appendChild(el("td", "n", hel(x.antal)));
       tr.appendChild(el("td", "n", n == null ? "–" : n < MINST_PASS ? "få\u00a0pass" : k.toLocaleString("sv-SE", { maximumFractionDigits: k < 10 ? 1 : 0 })));
       f.appendChild(tr);
     });
@@ -92,9 +99,13 @@
       felrader(fel, null);
       HV.api("statistik", { fran: lista[30 - valda], till: d.idag }).then(function (st) {
         if (dagar !== valda) return;
-        var pass = {};
-        ((st.appen || {}).rader || []).forEach(function (r) { if (r.handelse === "resa_slut") { var k = r.app + " " + (r.version || ""); pass[k] = (pass[k] || 0) + r.period; } });
-        felrader(fel, pass);
+        var pass = {}, nej = {};
+        ((st.appen || {}).rader || []).forEach(function (r) {
+          var k = r.app + " " + (r.version || "");
+          if (r.handelse === "resa_slut") pass[k] = (pass[k] || 0) + r.period;
+          if (r.handelse === "efter_nej" && r.period) { var x = nej[k] = nej[k] || { start: 0, alla: 0 }; x.alla += r.period; if (r.varde !== "ingen") x.start += r.period; }
+        });
+        felrader(fel, pass, nej);
       }, function () {});
     }, function () { $("undertext").textContent = "Versionerna gick inte att hämta just nu."; });
   }
