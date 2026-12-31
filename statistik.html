@@ -250,6 +250,7 @@
           <div class="ruta"><h2>Förare som kommer tillbaka</h2><table id="app-aktiva" class="lankar"></table></div>
           <div class="ruta"><h2>Självstartens första vecka, Android</h2><p class="forklaring">En gång per telefon, sju dygn efter att självstarten slogs på. <i>Inget av det</i> är både telefoner som inte märkte bilen och de som inte åkte bil den veckan. Från 0.4.8.</p><table id="app-vecka" class="lankar"></table></div>
           <div class="ruta"><h2>Vaktpassen</h2><table id="app-pass" class="lankar"></table></div>
+          <div class="ruta"><h2>Avbrutna vaktpass, Android: telefonens skäl</h2><p class="forklaring">När appen dör medan vakten är på frågar den telefonen varför, nästa gång vakten startar. Ett skäl per avbrutet pass. Räknas från versionen efter 0.4.8.</p><table id="app-avbrott" class="lankar"></table></div>
           <div class="ruta"><h2>Varningarna, i detalj</h2><table id="app-varningar" class="lankar"></table></div>
           <div class="ruta"><h2>Inställningar som ändrats</h2><table id="app-installningar" class="lankar"></table></div>
           <div class="ruta"><h2>Fel, per version</h2><table id="app-fel" class="lankar"></table></div>
@@ -523,7 +524,7 @@
     var fsumma = function (pred) { var n = 0; frader.forEach(function (r) { if (pred(r)) n += r.period; }); return n; };
     var bara = appval ? " · bara " + (appval === "ios" ? "iPhone" : "Android") : "";
     var tomt = tomRad("Inget räknat än.");
-    var alla = ["app-tratt", "app-varningar-kort", "app-tal", "app-aktiva", "app-vecka", "app-pass", "app-varningar", "app-installningar", "app-fel"];
+    var alla = ["app-tratt", "app-varningar-kort", "app-tal", "app-aktiva", "app-vecka", "app-pass", "app-avbrott", "app-varningar", "app-installningar", "app-fel"];
     if (!rader.length) {
       alla.forEach(function (id) { $(id).innerHTML = tomt; });
       $("t-forare").textContent = "–"; $("app-dagar").innerHTML = ""; $("app-dagar-text").textContent = ""; $("j-forare").innerHTML = "";
@@ -625,6 +626,24 @@
        [1, "under3", "Längd under 3 min"], [1, "3-15", "Längd 3–15 min"], [1, "15-45", "Längd 15–45 min"], [1, "over45", "Längd över 45 min"],
        [2, "parkerad", "Slut: parkerad en kvart"], [2, "sjalv", "Slut: autostarten stängde"], [2, "hand", "Slut: för hand"],
        [2, "avbruten", "Slut: appen dog under passet"]].map(function (x) { return rad(x[2], "", summa(pass(x[0], x[1]))); })));
+
+    // Varför passen blev avbrutna (Halkvakt DECISIONS #1201): avbrott = Androids skäl, ett ord per resa_slut ...:avbruten. Sista raden
+    // är kontrollen: de avbrutna passen i samma versioner ska vara lika många som skälen.
+    var SKAL = {
+      minne: ["Telefonen behövde minnet", ""], minne_trolig: ["Troligen minnet", "telefonen kan inte skilja ut det"],
+      signal: ["Dödad utifrån", "inte för minnet, säger telefonen"], krasch: ["Appen kraschade", ""], anr: ["Appen slutade svara", ""],
+      resurser: ["Appen använde för mycket", "batteri, processor eller minne"], tvangsstopp: ["Tvångsstoppad", "av föraren eller av något annat i telefonen"],
+      uppdaterad: ["Appen uppdaterades", ""], beroende: ["En annan app som vår använde dog", ""], behorighet: ["En behörighet ändrades", ""],
+      frys: ["Fryst av telefonen", ""], system: ["Androids eget skäl", "utan ord för vilket"], annat: ["Annat skäl", ""],
+      telefonen: ["Telefonen startades om eller slocknade", "inget skäl finns kvar"], dubbelstart: ["Appen dog aldrig", "vakten startades en gång till"],
+      saknas: ["Android 10 eller äldre", "sparar inget skäl"], okand: ["Inget skäl för tiden", ""]
+    };
+    var avbrott = Object.keys(SKAL).map(function (k) { return { k: k, t: summa(ar("avbrott", k)) }; })
+      .filter(function (x) { return x.t.n; }).sort(function (x, y) { return y.t.n - x.t.n; });
+    var medSkal = {}; rader.forEach(function (r) { if (r.handelse === "avbrott") medSkal[r.version] = 1; });
+    tabell("app-avbrott", avbrott.map(function (x) { return rad(SKAL[x.k][0], SKAL[x.k][1], x.t); }).concat(avbrott.length
+      ? [rad("Avbrutna pass i samma versioner", "ska vara lika många som skälen", summa(function (r) {
+          return r.app === "android" && medSkal[r.version] && r.handelse === "resa_slut" && /:avbruten$/.test(r.varde); }))] : []));
 
     tabell("app-varningar", Object.keys(FARA).map(function (k) {
       return rad(FARA[k], "", summa(function (r) { return r.handelse === "varning" && r.varde.split(":")[0] === k; }),
