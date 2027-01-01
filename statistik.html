@@ -250,7 +250,7 @@
           <div class="ruta"><h2>Förare som kommer tillbaka</h2><table id="app-aktiva" class="lankar"></table></div>
           <div class="ruta"><h2>Självstartens första vecka, Android</h2><p class="forklaring">En gång per telefon, sju dygn efter att självstarten slogs på. <i>Inget av det</i> är både telefoner som inte märkte bilen och de som inte åkte bil den veckan. Från 0.4.8.</p><table id="app-vecka" class="lankar"></table></div>
           <div class="ruta"><h2>Vaktpassen</h2><table id="app-pass" class="lankar"></table></div>
-          <div class="ruta"><h2>Avbrutna vaktpass, Android: telefonens skäl</h2><p class="forklaring">När appen dör medan vakten är på frågar den telefonen varför, nästa gång vakten startar. Ett skäl per avbrutet pass. Räknas från versionen efter 0.4.8.</p><table id="app-avbrott" class="lankar"></table></div>
+          <div class="ruta"><h2>Avbrutna vaktpass, Android: telefonens skäl</h2><p class="forklaring">När appen dör medan vakten är på frågar den telefonen varför, nästa gång vakten startar. Ett skäl per avbrutet pass. Räknas från versionen efter 0.4.8.</p><table id="app-avbrott" class="lankar"></table><p class="forklaring">En eller många telefoner: hur många avbrutna pass en telefon hade under ett dygn. Ett ord per telefon och dygn, när dygnet är slut, så det står oftast på dagen efter avbrotten.</p><table id="app-avbrott-dygn" class="lankar"></table></div>
           <div class="ruta"><h2>Varningarna, i detalj</h2><table id="app-varningar" class="lankar"></table></div>
           <div class="ruta"><h2>Inställningar som ändrats</h2><table id="app-installningar" class="lankar"></table></div>
           <div class="ruta"><h2>Fel, per version</h2><table id="app-fel" class="lankar"></table></div>
@@ -524,7 +524,7 @@
     var fsumma = function (pred) { var n = 0; frader.forEach(function (r) { if (pred(r)) n += r.period; }); return n; };
     var bara = appval ? " · bara " + (appval === "ios" ? "iPhone" : "Android") : "";
     var tomt = tomRad("Inget räknat än.");
-    var alla = ["app-tratt", "app-varningar-kort", "app-tal", "app-aktiva", "app-vecka", "app-pass", "app-avbrott", "app-varningar", "app-installningar", "app-fel"];
+    var alla = ["app-tratt", "app-varningar-kort", "app-tal", "app-aktiva", "app-vecka", "app-pass", "app-avbrott", "app-avbrott-dygn", "app-varningar", "app-installningar", "app-fel"];
     if (!rader.length) {
       alla.forEach(function (id) { $(id).innerHTML = tomt; });
       $("t-forare").textContent = "–"; $("app-dagar").innerHTML = ""; $("app-dagar-text").textContent = ""; $("j-forare").innerHTML = "";
@@ -644,6 +644,11 @@
     tabell("app-avbrott", avbrott.map(function (x) { return rad(SKAL[x.k][0], SKAL[x.k][1], x.t); }).concat(avbrott.length
       ? [rad("Avbrutna pass i samma versioner", "ska vara lika många som skälen", summa(function (r) {
           return r.app === "android" && medSkal[r.version] && r.handelse === "resa_slut" && /:avbruten$/.test(r.varde); }))] : []));
+    // Hur många en telefon hade under dygnet (Halkvakt DECISIONS #1210): avbrott_dygn, ett ord per telefon och dygn.
+    tabell("app-avbrott-dygn", !summa(ar("avbrott_dygn")).n ? [] :
+      [["1", "1 avbrutet pass"], ["2-4", "2–4 avbrutna pass"], ["5-9", "5–9 avbrutna pass"], ["over9", "10 eller fler"]].map(function (x) {
+        return rad(x[1], "telefoner, räknade en gång per dygn", summa(ar("avbrott_dygn", x[0])));
+      }));
 
     tabell("app-varningar", Object.keys(FARA).map(function (k) {
       return rad(FARA[k], "", summa(function (r) { return r.handelse === "varning" && r.varde.split(":")[0] === k; }),
